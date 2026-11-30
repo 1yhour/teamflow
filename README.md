@@ -67,6 +67,10 @@ The platform allows team members to collaborate, assign responsibilities, and st
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
    ```
 
+   In the Supabase dashboard, add `http://localhost:3000/auth/callback` to
+   **Authentication → URL Configuration → Redirect URLs**. Email confirmation
+   links will not work until this URL is allowlisted.
+
 5. Start the development server:
 
    ```bash
