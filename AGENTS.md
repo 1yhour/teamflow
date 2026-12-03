@@ -87,6 +87,15 @@ Prefer Server Components; add `"use client"` only for browser interactivity or c
 - Keep the service-role key server-only; expose only the publishable key to the browser. Never commit `.env`, `.env.local`, or other secrets.
 - Keep storage buckets private and store file paths/metadata in PostgreSQL, not file bytes in columns.
 
+## Database schema workflow
+
+- `supabase/migrations/` is the source of truth for the hosted database. The baseline `20261203060526_init.sql` already matches the hosted project and was recorded with `supabase migration repair --status applied`; do **not** re-run or edit it.
+- Never change the hosted schema in the Supabase dashboard without adding an equivalent migration.
+- `src/types/database.ts` is generated from the linked project. Never hand-edit it; regenerate with `npm run db:types`.
+- For a schema change: `npx supabase migration new <name>`, write the SQL, `npm run db:push`, then `npm run db:types`. Commit the migration and the regenerated types together.
+- Read the migration before writing queries or `.rpc()` calls. It holds the RLS policies (all `to authenticated`), triggers, helper functions, and grants that determine what the API can actually do.
+- `npm run db:diff` compares local migrations with the hosted database (requires Docker and a linked project). It should report no changes on a clean checkout.
+
 ## Working style
 
 - This is a learning project: briefly explain unfamiliar concepts, why they are needed, and key decisions; prefer small steps over unexplained large code dumps.
