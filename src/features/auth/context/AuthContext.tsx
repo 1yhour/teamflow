@@ -111,6 +111,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
+      // With email confirmation enabled, Supabase intentionally does not
+      // reveal whether an address is already registered: it returns a fake
+      // user with no identities instead of an error.
+      if (data.user?.identities?.length === 0) {
+        return {
+          error:
+            "An account with this email already exists. Try signing in instead.",
+          emailConfirmationRequired: false,
+        };
+      }
+
       return {
         error: null,
         emailConfirmationRequired: !data.session,
