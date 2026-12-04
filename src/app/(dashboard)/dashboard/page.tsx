@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -75,6 +76,14 @@ async function DashboardContent({ searchParams }: DashboardContentProps) {
           <CardHeader className="border-b">
             <CardTitle>Your teams</CardTitle>
             <CardDescription>Teams you own or belong to.</CardDescription>
+            <CardAction>
+              <Link
+                href="/teams"
+                className="text-sm font-medium text-indigo-600 transition hover:text-indigo-700"
+              >
+                View all
+              </Link>
+            </CardAction>
           </CardHeader>
           <CardContent>
             <TeamList teams={teams} />

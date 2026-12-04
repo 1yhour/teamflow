@@ -8,6 +8,18 @@ export interface TeamSummary {
   joinedAt: string;
 }
 
+export type TeamDetail = TeamSummary;
+
+export interface TeamListResult {
+  teams: TeamSummary[];
+  error: string | null;
+}
+
+export interface TeamAccessResult {
+  team: TeamDetail | null;
+  error: string | null;
+}
+
 export interface CreateTeamState {
   formError?: string;
   fieldErrors?: {
