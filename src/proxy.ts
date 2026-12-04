@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 
 const AUTH_ROUTES = new Set(["/login", "/register", "/forgot-password"]);
+const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
 
 export async function proxy(request: NextRequest) {
   if (!isSupabaseConfigured()) {
@@ -41,7 +42,7 @@ export async function proxy(request: NextRequest) {
   const isAuthenticated = Boolean(data?.claims);
   const { pathname, search } = request.nextUrl;
 
-  if (!isAuthenticated && pathname.startsWith("/dashboard")) {
+  if (!isAuthenticated && isProtectedPath(pathname)) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
@@ -59,6 +60,12 @@ export async function proxy(request: NextRequest) {
   }
 
   return response;
+}
+
+function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 function redirectWithCookies(url: URL, source: NextResponse): NextResponse {

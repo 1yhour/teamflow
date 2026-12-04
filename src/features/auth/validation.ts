@@ -47,6 +47,10 @@ export function validateFullName(fullName: string): string | undefined {
     return "Full name must be at least 2 characters.";
   }
 
+  if (value.length > 80) {
+    return "Full name must be 80 characters or fewer.";
+  }
+
   return undefined;
 }
 

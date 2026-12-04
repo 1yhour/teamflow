@@ -257,16 +257,6 @@ Design **mobile-first**. Student users often check tasks on their phone.
 - Interactive cards: hover shows elevation 1 and border `#CBD5E1`.
 - Structure: title (H3), optional description (secondary), content, optional footer actions.
 
-### 7.4 Task card (kanban)
-
-```
-+------------------------------------+
-| Design login page             [..] |  <- title (14/500), menu
-| [Urgent]  [Frontend]               |  <- priority and label badges
-|                                    |
-| [] 2/5      [date] Dec 10     (A)(B)|  <- subtasks, due date, assignees
-+------------------------------------+
-```
 
 - White surface, border, radius 8px, padding 12px, gap 8px.
 - Dragging: elevation 3, 2deg rotation optional, source slot shows dashed border.
