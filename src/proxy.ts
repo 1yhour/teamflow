@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 
 const AUTH_ROUTES = new Set(["/login", "/register", "/forgot-password"]);
-const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
+const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/teams"];
 
 export async function proxy(request: NextRequest) {
   if (!isSupabaseConfigured()) {

@@ -1,99 +1,106 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Plus } from "lucide-react";
 
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
+import { TeamList } from "@/features/teams/components/TeamList";
+import { getUserTeams } from "@/features/teams/server";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-export default function DashboardPage() {
+export default function DashboardPage({
+  searchParams,
+}: PageProps<"/dashboard">) {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function DashboardContent() {
+interface DashboardContentProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+async function DashboardContent({ searchParams }: DashboardContentProps) {
   const user = await requireUser();
+  const [teams, params] = await Promise.all([
+    getUserTeams(user.id),
+    searchParams,
+  ]);
+  const showCreatedMessage = params.created === "1";
 
   return (
     <div className="space-y-8">
-      <section>
-        <p className="text-sm font-medium text-indigo-600">Dashboard</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">
-          Welcome, {user.fullName}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-          Your account is authenticated and your session is active. Team and
-          project features will appear here as they are built.
-        </p>
+      <section className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-primary">Dashboard</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+            Welcome, {user.fullName}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground-secondary">
+            Teams bring your projects, tasks, and teammates together in one
+            workspace.
+          </p>
+        </div>
+        <Link href="/teams/new" className={buttonVariants()}>
+          <Plus aria-hidden="true" />
+          Create team
+        </Link>
       </section>
 
+      {showCreatedMessage ? (
+        <div
+          role="status"
+          className="rounded-lg border border-success-border bg-success-soft px-4 py-3 text-sm leading-5 text-success"
+        >
+          <span className="font-medium">Team created.</span> You&apos;re the
+          owner of the team below.
+        </div>
+      ) : null}
+
       <div className="grid gap-5 md:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                className="size-5"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-                />
-              </svg>
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Session active
-              </h2>
-              <p className="text-sm text-slate-500">
-                Protected by Supabase Auth
-              </p>
-            </div>
-          </div>
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle>Your teams</CardTitle>
+            <CardDescription>Teams you own or belong to.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TeamList teams={teams} />
+          </CardContent>
+        </Card>
 
-          <dl className="mt-6 space-y-4 border-t border-slate-100 pt-5 text-sm">
-            <div>
-              <dt className="font-medium text-slate-500">Name</dt>
-              <dd className="mt-1 text-slate-900">{user.fullName}</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-slate-500">Email</dt>
-              <dd className="mt-1 break-all text-slate-900">{user.email}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">Next steps</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Authentication is ready. The next features build on this session.
-          </p>
-          <ul className="mt-5 space-y-3 text-sm text-slate-600">
-            {[
-              "Create the teams and team_members tables",
-              "Add projects and tasks with RLS policies",
-              "Build the Kanban board and task comments",
-              "Enable realtime updates",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="mt-1.5 size-1.5 shrink-0 rounded-full bg-indigo-500"
-                />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle>Session</CardTitle>
+            <CardDescription>
+              You&apos;re signed in with Supabase Auth.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="space-y-4 text-sm">
+              <div>
+                <dt className="font-medium text-foreground-secondary">Name</dt>
+                <dd className="mt-1 text-foreground">{user.fullName}</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-foreground-secondary">Email</dt>
+                <dd className="mt-1 break-all text-foreground">{user.email}</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
@@ -102,14 +109,17 @@ async function DashboardContent() {
 function DashboardSkeleton() {
   return (
     <div aria-hidden="true" className="space-y-8">
-      <div className="space-y-3">
-        <div className="h-4 w-24 animate-pulse rounded bg-slate-200" />
-        <div className="h-9 w-80 max-w-full animate-pulse rounded-lg bg-slate-200" />
-        <div className="h-4 w-96 max-w-full animate-pulse rounded bg-slate-200" />
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-3">
+          <div className="h-4 w-24 animate-pulse rounded bg-border" />
+          <div className="h-9 w-80 max-w-full animate-pulse rounded-lg bg-border" />
+          <div className="h-4 w-96 max-w-full animate-pulse rounded bg-border" />
+        </div>
+        <div className="h-10 w-32 animate-pulse rounded-md bg-border" />
       </div>
       <div className="grid gap-5 md:grid-cols-2">
-        <div className="h-72 animate-pulse rounded-2xl bg-white shadow-sm" />
-        <div className="h-72 animate-pulse rounded-2xl bg-white shadow-sm" />
+        <div className="h-72 animate-pulse rounded-lg border border-border bg-card" />
+        <div className="h-72 animate-pulse rounded-lg border border-border bg-card" />
       </div>
     </div>
   );
