@@ -8,6 +8,7 @@ import { getSafeRedirectPath } from "../redirect";
 import { hasErrors, validateLogin, type LoginErrors } from "../validation";
 import { useAuth } from "../hooks/useAuth";
 import { ConfigNotice, ErrorAlert, InfoAlert } from "./FormFeedback";
+import { OAuthButtons } from "./OAuthButtons";
 import { PasswordField } from "./PasswordField";
 import { SubmitButton } from "./SubmitButton";
 
@@ -79,6 +80,19 @@ export function LoginForm() {
       {!isConfigured ? <ConfigNotice /> : null}
       {notice ? <InfoAlert>{notice}</InfoAlert> : null}
       {formError ? <ErrorAlert>{formError}</ErrorAlert> : null}
+
+      <OAuthButtons nextPath={nextPath} onError={setFormError} />
+
+      <div className="relative my-6">
+        <div aria-hidden="true" className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-slate-200" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase tracking-wide">
+          <span className="bg-white px-3 text-slate-400">
+            or continue with email
+          </span>
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <div>

@@ -39,3 +39,34 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# env templates (keep .env.example committable)
+!.env.example
+
+# keys & certificates
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p8
+id_rsa*
+id_ed25519*
+
+# cloud / service credentials
+service-account*.json
+*-credentials.json
+
+# npm registry auth
+.npmrc
+
+# local database dumps
+*.dump
+*.sql.gz
+*.bak
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.idea/
+# .vscode/

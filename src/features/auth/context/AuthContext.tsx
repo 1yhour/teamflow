@@ -29,11 +29,17 @@ interface SignUpInput {
   password: string;
 }
 
+export type OAuthProvider = "google" | "github";
+
 export interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isConfigured: boolean;
   signIn: (email: string, password: string) => Promise<AuthResult>;
+  signInWithOAuth: (
+    provider: OAuthProvider,
+    nextPath?: string,
+  ) => Promise<AuthResult>;
   signUp: (input: SignUpInput) => Promise<SignUpResult>;
   signOut: () => Promise<AuthResult>;
 }
@@ -74,6 +80,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
+      });
+
+      return { error: error ? getAuthErrorMessage(error) : null };
+    },
+    [isConfigured],
+  );
+
+  const signInWithOAuth = useCallback(
+    async (
+      provider: OAuthProvider,
+      nextPath?: string,
+    ): Promise<AuthResult> => {
+      if (!isConfigured) {
+        return { error: NOT_CONFIGURED_ERROR };
+      }
+
+      const supabase = createClient();
+      const redirectTo = new URL("/auth/callback", window.location.origin);
+
+      if (nextPath) {
+        redirectTo.searchParams.set("next", nextPath);
+      }
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: redirectTo.toString() },
       });
 
       return { error: error ? getAuthErrorMessage(error) : null };
@@ -147,10 +179,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       isConfigured,
       signIn,
+      signInWithOAuth,
       signUp,
       signOut,
     }),
-    [user, isLoading, isConfigured, signIn, signUp, signOut],
+    [
+      user,
+      isLoading,
+      isConfigured,
+      signIn,
+      signInWithOAuth,
+      signUp,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
