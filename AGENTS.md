@@ -1,5 +1,12 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
+# TeamFlow design rules
+- Stack: Next.js, Tailwind, shadcn/ui, Supabase. Font: Inter.
+- Design direction "Calm Focus". Tokens live in design-system.md.
+- When given a Figma link: call Figma get_design_context, then get_screenshot.
+- Reuse existing shadcn components before creating new ones.
+- Never hardcode hex colors. Use Tailwind theme tokens.
+- Workflow per screen: Plan → Explore → Build → Test (compare to Figma screenshot).
 ## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
