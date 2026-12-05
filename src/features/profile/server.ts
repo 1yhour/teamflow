@@ -49,19 +49,42 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 export async function createAvatarSignedUrl(
   path: string | null | undefined,
 ): Promise<string | null> {
-  if (!path || !isSupabaseConfigured()) {
+  if (!path) {
     return null;
+  }
+
+  const signedUrls = await createAvatarSignedUrls([path]);
+  return signedUrls.get(path) ?? null;
+}
+
+export async function createAvatarSignedUrls(
+  paths: Array<string | null | undefined>,
+): Promise<Map<string, string>> {
+  const uniquePaths = [
+    ...new Set(paths.filter((path): path is string => Boolean(path))),
+  ];
+
+  if (uniquePaths.length === 0 || !isSupabaseConfigured()) {
+    return new Map();
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.storage
     .from(AVATARS_BUCKET)
-    .createSignedUrl(path, AVATAR_SIGNED_URL_TTL_SECONDS);
+    .createSignedUrls(uniquePaths, AVATAR_SIGNED_URL_TTL_SECONDS);
 
   if (error) {
-    console.error(`Failed to create avatar signed URL: ${error.message}`);
-    return null;
+    console.error(`Failed to create avatar signed URLs: ${error.message}`);
+    return new Map();
   }
 
-  return data.signedUrl;
+  const signedUrls = new Map<string, string>();
+
+  for (const item of data) {
+    if (item.path && item.signedUrl) {
+      signedUrls.set(item.path, item.signedUrl);
+    }
+  }
+
+  return signedUrls;
 }

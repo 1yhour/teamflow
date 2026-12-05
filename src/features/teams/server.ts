@@ -1,5 +1,6 @@
 import { cache } from "react";
 
+import { createAvatarSignedUrls } from "@/features/profile/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,6 +9,8 @@ import type {
   TeamAccessResult,
   TeamInviteResult,
   TeamListResult,
+  TeamMemberSummary,
+  TeamMembersResult,
   TeamSummary,
 } from "./types";
 
@@ -18,6 +21,16 @@ interface TeamMembershipRow {
     id: string;
     name: string;
     created_at: string;
+  } | null;
+}
+
+interface TeamMemberRow {
+  user_id: string;
+  role: "owner" | "member";
+  joined_at: string;
+  profiles: {
+    display_name: string;
+    avatar_url: string | null;
   } | null;
 }
 
@@ -156,8 +169,9 @@ export async function getTeamForUser(
 }
 
 /**
- * The invite code is fetched only with an owner_id filter, so a member cannot
- * receive it from this helper even though the teams row itself is readable.
+ * Multiple team members can hold the owner role (FR-08), so ownership cannot
+ * be inferred from teams.owner_id alone. Verify the membership role first,
+ * then read the team row that RLS exposes to members.
  */
 export async function getTeamInviteForOwner(
   teamId: string,
@@ -175,12 +189,21 @@ export async function getTeamInviteForOwner(
     };
   }
 
+  const { team, error: membershipError } = await getTeamForUser(teamId, userId);
+
+  if (membershipError) {
+    return { inviteCode: null, error: membershipError };
+  }
+
+  if (!team || team.role !== "owner") {
+    return { inviteCode: null, error: null };
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("teams")
     .select("invite_code")
     .eq("id", teamId)
-    .eq("owner_id", userId)
     .maybeSingle();
 
   if (error) {
@@ -201,6 +224,81 @@ export async function getTeamInviteForOwner(
   }
 
   return { inviteCode: data.invite_code, error: null };
+}
+
+/**
+ * Loads the member list with profile data. The team_members RLS policy limits
+ * this query to teams the caller belongs to; profile rows are readable for
+ * teammates through the profiles policy.
+ */
+export async function getTeamMembers(
+  teamId: string,
+): Promise<TeamMembersResult> {
+  if (!isTeamId(teamId)) {
+    return { members: [], error: null };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      members: [],
+      error:
+        "Team members are unavailable because Supabase is not configured. Add the environment variables and restart the server.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("team_members")
+    .select("user_id, role, joined_at, profiles!inner(display_name, avatar_url)")
+    .eq("team_id", teamId);
+
+  if (error) {
+    console.error("Failed to load team members", {
+      teamId,
+      code: error.code,
+      message: error.message,
+    });
+
+    return {
+      members: [],
+      error: "We couldn't load the members. Try again.",
+    };
+  }
+
+  const rows = (data ?? []) as unknown as TeamMemberRow[];
+  const signedAvatarUrls = await createAvatarSignedUrls(
+    rows.map((row) => row.profiles?.avatar_url),
+  );
+
+  const members: TeamMemberSummary[] = rows.flatMap((row) => {
+    if (!row.profiles) {
+      return [];
+    }
+
+    const avatarPath = row.profiles.avatar_url;
+
+    return [
+      {
+        userId: row.user_id,
+        displayName: row.profiles.display_name,
+        avatarUrl: avatarPath ? (signedAvatarUrls.get(avatarPath) ?? null) : null,
+        role: row.role,
+        joinedAt: row.joined_at,
+      },
+    ];
+  });
+
+  members.sort((left, right) => {
+    if (left.role !== right.role) {
+      return left.role === "owner" ? -1 : 1;
+    }
+
+    return (
+      new Date(left.joinedAt).getTime() - new Date(right.joinedAt).getTime()
+    );
+  });
+
+  return { members, error: null };
 }
 
 /**
