@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
+import { PageBody } from "@/features/navigation/components/PageBody";
 import { RetryButton } from "@/features/teams/components/RetryButton";
 import { TeamRoleBadge } from "@/features/teams/components/TeamRoleBadge";
 import { getTeamForUser } from "@/features/teams/server";
@@ -30,9 +31,11 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
 
 export default function TeamPage({ params }: PageProps<"/teams/[teamId]">) {
   return (
-    <Suspense fallback={<TeamSkeleton />}>
-      <TeamContent params={params} />
-    </Suspense>
+    <PageBody>
+      <Suspense fallback={<TeamSkeleton />}>
+        <TeamContent params={params} />
+      </Suspense>
+    </PageBody>
   );
 }
 

@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
+import { PageBody } from "@/features/navigation/components/PageBody";
 import { RetryButton } from "@/features/teams/components/RetryButton";
 import { TeamList } from "@/features/teams/components/TeamList";
 import { getUserTeamsResult } from "@/features/teams/server";
@@ -23,9 +24,11 @@ export const metadata: Metadata = {
 
 export default function TeamsPage() {
   return (
-    <Suspense fallback={<TeamsSkeleton />}>
-      <TeamsContent />
-    </Suspense>
+    <PageBody>
+      <Suspense fallback={<TeamsSkeleton />}>
+        <TeamsContent />
+      </Suspense>
+    </PageBody>
   );
 }
 

@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { TeamAvatar } from "@/components/shared/TeamAvatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -28,14 +29,19 @@ import type { TeamSummary } from "../types";
 interface TeamSwitcherProps {
   teams: TeamSummary[];
   error: string | null;
+  variant?: "compact" | "sidebar";
 }
 
-export function TeamSwitcher({ teams, error }: TeamSwitcherProps) {
+export function TeamSwitcher({
+  teams,
+  error,
+  variant = "compact",
+}: TeamSwitcherProps) {
   const pathname = usePathname();
   const router = useRouter();
 
-  // The URL is the source of truth for the current team, so a direct link,
-  // refresh, or back/forward navigation all stay in sync without global state.
+  // The URL is the source of truth on team routes, so a direct link, refresh,
+  // or back/forward navigation all stay in sync without global state.
   const activeTeam = teams.find(
     (team) =>
       pathname === `/teams/${team.id}` ||
@@ -43,15 +49,30 @@ export function TeamSwitcher({ teams, error }: TeamSwitcherProps) {
   );
 
   const isTeamsIndex = pathname === "/teams";
+  // On the dashboard, show the first team as the current workspace so the
+  // shell keeps a team context (matching the Figma mock). Team routes still
+  // use the URL as the source of truth.
+  const currentTeam =
+    activeTeam ?? (pathname === "/dashboard" ? teams[0] : undefined);
   const currentLabel = error
     ? "Teams unavailable"
     : teams.length === 0
       ? "No teams"
-      : activeTeam
-        ? activeTeam.name
+      : currentTeam
+        ? currentTeam.name
         : isTeamsIndex
           ? "All teams"
           : "Select team";
+
+  const secondaryLabel = error
+    ? "Couldn't load teams"
+    : teams.length === 0
+      ? "Create or join a team"
+      : currentTeam
+        ? currentTeam.role === "owner"
+          ? "Owner"
+          : "Member"
+        : "Choose a workspace";
 
   function navigate(href: string) {
     router.push(href);
@@ -59,26 +80,48 @@ export function TeamSwitcher({ teams, error }: TeamSwitcherProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`Switch team. Current: ${currentLabel}`}
-        title={`Switch team (${currentLabel})`}
-        className={cn(
-          buttonVariants({ variant: "outline", size: "sm" }),
-          "max-w-44 gap-2 px-2.5 max-sm:w-9 max-sm:px-0 sm:justify-between",
-        )}
-      >
-        <Users
-          aria-hidden="true"
-          className="size-4 shrink-0 text-foreground-secondary"
-        />
-        <span className="min-w-0 truncate text-left max-sm:hidden">
-          {currentLabel}
-        </span>
-        <ChevronsUpDown
-          aria-hidden="true"
-          className="size-3.5 shrink-0 text-foreground-secondary max-sm:hidden"
-        />
-      </DropdownMenuTrigger>
+      {variant === "sidebar" ? (
+        <DropdownMenuTrigger
+          aria-label={`Switch team. Current: ${currentLabel}`}
+          title={`Switch team (${currentLabel})`}
+          className="flex w-full items-center gap-3 rounded-lg border border-border bg-background p-2 text-left transition hover:border-border-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <TeamAvatar name={currentTeam?.name ?? "TeamFlow"} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-foreground">
+              {currentLabel}
+            </span>
+            <span className="block truncate text-xs font-medium text-foreground-secondary">
+              {secondaryLabel}
+            </span>
+          </span>
+          <ChevronsUpDown
+            aria-hidden="true"
+            className="size-[18px] shrink-0 text-foreground-secondary"
+          />
+        </DropdownMenuTrigger>
+      ) : (
+        <DropdownMenuTrigger
+          aria-label={`Switch team. Current: ${currentLabel}`}
+          title={`Switch team (${currentLabel})`}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "max-w-44 gap-2 px-2.5 max-sm:w-9 max-sm:px-0 sm:justify-between",
+          )}
+        >
+          <Users
+            aria-hidden="true"
+            className="size-4 shrink-0 text-foreground-secondary"
+          />
+          <span className="min-w-0 truncate text-left max-sm:hidden">
+            {currentLabel}
+          </span>
+          <ChevronsUpDown
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-foreground-secondary max-sm:hidden"
+          />
+        </DropdownMenuTrigger>
+      )}
 
       <DropdownMenuContent
         align="start"
@@ -99,7 +142,7 @@ export function TeamSwitcher({ teams, error }: TeamSwitcherProps) {
             </DropdownMenuItem>
           ) : (
             teams.map((team) => {
-              const isActive = activeTeam?.id === team.id;
+              const isActive = currentTeam?.id === team.id;
 
               return (
                 <DropdownMenuItem

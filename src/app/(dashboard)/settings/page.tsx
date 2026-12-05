@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
+import { PageBody } from "@/features/navigation/components/PageBody";
 import { ProfileForm } from "@/features/profile/components/ProfileForm";
 import { createAvatarSignedUrl, getProfile } from "@/features/profile/server";
 
@@ -18,9 +19,11 @@ export const metadata: Metadata = {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<SettingsSkeleton />}>
-      <SettingsContent />
-    </Suspense>
+    <PageBody size="narrow">
+      <Suspense fallback={<SettingsSkeleton />}>
+        <SettingsContent />
+      </Suspense>
+    </PageBody>
   );
 }
 

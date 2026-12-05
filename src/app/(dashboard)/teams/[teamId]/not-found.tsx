@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 export default function TeamNotFound() {
   return (
-    <div className="mx-auto flex max-w-lg flex-col items-center gap-5 py-16 text-center">
+    <div className="mx-auto flex max-w-lg flex-col items-center gap-5 px-4 py-16 text-center sm:px-6 lg:px-8">
       <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
         <SearchX aria-hidden="true" className="size-6" />
       </span>
