@@ -3,7 +3,13 @@ import { getCurrentUser } from "@/features/auth/server";
 import { getUserTeamsResult } from "../server";
 import { TeamSwitcher } from "./TeamSwitcher";
 
-export async function TeamSwitcherSlot() {
+interface TeamSwitcherSlotProps {
+  variant?: "compact" | "sidebar";
+}
+
+export async function TeamSwitcherSlot({
+  variant = "compact",
+}: TeamSwitcherSlotProps) {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -12,10 +18,21 @@ export async function TeamSwitcherSlot() {
 
   const { teams, error } = await getUserTeamsResult(user.id);
 
-  return <TeamSwitcher teams={teams} error={error} />;
+  return <TeamSwitcher teams={teams} error={error} variant={variant} />;
 }
 
-export function TeamSwitcherSkeleton() {
+export function TeamSwitcherSkeleton({
+  variant = "compact",
+}: TeamSwitcherSlotProps) {
+  if (variant === "sidebar") {
+    return (
+      <div
+        aria-hidden="true"
+        className="h-[54px] w-full animate-pulse rounded-lg border border-border bg-surface-muted"
+      />
+    );
+  }
+
   return (
     <div
       aria-hidden="true"

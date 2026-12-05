@@ -4,7 +4,11 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-export type UserAvatarSize = 24 | 32 | 40 | 64;
+export type UserAvatarSize = 24 | 32 | 36 | 40 | 64;
+
+/** `solid` is the original white-on-colour fallback; `soft` matches the app shell. */
+export type UserAvatarVariant = "solid" | "soft";
+export type UserAvatarTone = "primary" | "neutral";
 
 interface UserAvatarProps {
   name: string;
@@ -12,6 +16,9 @@ interface UserAvatarProps {
   /** Stable value used for the fallback colour. Defaults to the name. */
   seed?: string;
   size?: UserAvatarSize;
+  variant?: UserAvatarVariant;
+  /** Only used when `variant="soft"`. */
+  tone?: UserAvatarTone;
   className?: string;
 }
 
@@ -21,6 +28,7 @@ const SIZE_CLASSES: Record<
 > = {
   24: { box: "size-6", text: "text-xs" },
   32: { box: "size-8", text: "text-xs" },
+  36: { box: "size-9", text: "text-xs" },
   40: { box: "size-10", text: "text-sm" },
   64: { box: "size-16", text: "text-lg" },
 };
@@ -68,6 +76,8 @@ export function UserAvatar({
   src,
   seed,
   size = 40,
+  variant = "solid",
+  tone = "neutral",
   className,
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -75,15 +85,26 @@ export function UserAvatar({
   const sizes = SIZE_CLASSES[size];
   const label = name.trim() || "User";
 
+  const softTone =
+    tone === "primary"
+      ? "border border-border bg-primary-soft text-primary-strong"
+      : "border border-border bg-surface-muted text-foreground-strong-secondary";
+
+  const fallbackClasses = showImage
+    ? "bg-slate-200"
+    : variant === "soft"
+      ? softTone
+      : cn("text-white", getTone(seed ?? label));
+
   return (
     <span
       role="img"
       aria-label={`${label} avatar`}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-white select-none",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full select-none",
         sizes.box,
         sizes.text,
-        showImage ? "bg-slate-200" : getTone(seed ?? label),
+        fallbackClasses,
         className,
       )}
     >

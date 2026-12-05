@@ -18,6 +18,7 @@ import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -135,26 +136,28 @@ export function TeamMemberActions({
           <MoreHorizontal aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuLabel>Manage member</DropdownMenuLabel>
-          {isOwnerRole ? (
-            <DropdownMenuItem
-              disabled={!canDemote || isPending}
-              onClick={() => handleRoleChange("member")}
-              className="gap-2"
-            >
-              <User aria-hidden="true" />
-              Make member
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              disabled={isPending}
-              onClick={() => handleRoleChange("owner")}
-              className="gap-2"
-            >
-              <Crown aria-hidden="true" />
-              Make owner
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Manage member</DropdownMenuLabel>
+            {isOwnerRole ? (
+              <DropdownMenuItem
+                disabled={!canDemote || isPending}
+                onClick={() => handleRoleChange("member")}
+                className="gap-2"
+              >
+                <User aria-hidden="true" />
+                Make member
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                disabled={isPending}
+                onClick={() => handleRoleChange("owner")}
+                className="gap-2"
+              >
+                <Crown aria-hidden="true" />
+                Make owner
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
 
           {canRemove ? (
             <>

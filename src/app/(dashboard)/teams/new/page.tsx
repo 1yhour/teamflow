@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
+import { PageBody } from "@/features/navigation/components/PageBody";
 import { CreateTeamForm } from "@/features/teams/components/CreateTeamForm";
 
 export const metadata: Metadata = {
@@ -17,9 +18,11 @@ export const metadata: Metadata = {
 
 export default function NewTeamPage() {
   return (
-    <Suspense fallback={<CreateTeamSkeleton />}>
-      <NewTeamContent />
-    </Suspense>
+    <PageBody size="narrow">
+      <Suspense fallback={<CreateTeamSkeleton />}>
+        <NewTeamContent />
+      </Suspense>
+    </PageBody>
   );
 }
 

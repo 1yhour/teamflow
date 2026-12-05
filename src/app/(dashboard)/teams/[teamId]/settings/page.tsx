@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
+import { PageBody } from "@/features/navigation/components/PageBody";
 import { InviteLink } from "@/features/teams/components/InviteLink";
 import { ResetInviteLinkButton } from "@/features/teams/components/ResetInviteLinkButton";
 import { RetryButton } from "@/features/teams/components/RetryButton";
@@ -29,9 +30,11 @@ export default function TeamSettingsPage({
   params,
 }: PageProps<"/teams/[teamId]/settings">) {
   return (
-    <Suspense fallback={<TeamSettingsSkeleton />}>
-      <TeamSettingsContent params={params} />
-    </Suspense>
+    <PageBody size="narrow">
+      <Suspense fallback={<TeamSettingsSkeleton />}>
+        <TeamSettingsContent params={params} />
+      </Suspense>
+    </PageBody>
   );
 }
 

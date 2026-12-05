@@ -35,6 +35,7 @@
 | `primary` | Indigo 600 | `#4F46E5` | Primary buttons, links, active nav, focus ring |
 | `primary-hover` | Indigo 700 | `#4338CA` | Hover state of primary |
 | `primary-active` | Indigo 800 | `#3730A3` | Pressed state of primary |
+| `primary-strong` | Indigo (deep) | `#3323CC` | Active navigation text (app shell) |
 | `primary-soft` | Indigo 50 | `#EEF2FF` | Selected rows, soft badges, active nav background |
 | `primary-soft-border` | Indigo 200 | `#C7D2FE` | Border on selected/soft elements |
 | `background` | Slate 50 | `#F8FAFC` | Page background |
@@ -57,6 +58,8 @@
 | **Info** | `#0369A1` | `#E0F2FE` | `#7DD3FC` |
 
 Solid destructive button: background `#DC2626`, hover `#B91C1C`, text white.
+
+The app shell also uses deeper pill surfaces (`success-surface`, `warning-surface`, `info-surface`) with matching `-strong` text tokens, plus `status-online` / `status-offline` for presence dots. These live in `globals.css` and are exposed as Tailwind utilities.
 
 ### 2.3 Task status colors
 
@@ -113,6 +116,7 @@ Avoid light variants (e.g. `#22C55E`, `#F59E0B`) for text. They fail contrast. U
 | H3 | 18px / 1.125rem | 28px | 600 | 0 | Card title, modal title |
 | Body | 16px / 1rem | 24px | 400 | 0 | Default text |
 | Body small | 14px / 0.875rem | 20px | 400 | 0 | Table cells, descriptions |
+| Body tight | 13px / 0.8125rem | 18px | 400 | 0 | Dense secondary rows (app shell) |
 | Label | 14px / 0.875rem | 20px | 500 | 0 | Form labels, buttons, nav |
 | Caption | 12px / 0.75rem | 16px | 400 | 0 | Timestamps, helper text, badges |
 
@@ -156,19 +160,20 @@ Design **mobile-first**. Student users often check tasks on their phone.
 ### 4.3 App shell
 
 ```
-+--------------------------------------------------+
-| Topbar (56px): search, notifications, avatar     |
 +-----------+--------------------------------------+
-| Sidebar   |  Page content                        |
-| 256px     |  max-width 1280px, padding 24px      |
-| (64px     |                                      |
-| collapsed)|                                      |
+| Sidebar   |  Page header (breadcrumb + title)    |
+| 256px     +--------------------------------------+
+| brand     |  Page content                        |
+| switcher  |  max-width 1280px, padding 24px      |
+| nav       |                                      |
+| user      |                                      |
 +-----------+--------------------------------------+
 ```
 
-- Sidebar: white surface, 1px right border, active item uses `primary-soft` background and `primary` text.
-- On mobile: sidebar becomes a slide-over drawer, with a bottom nav optional.
-- Content grid: 12 columns, 24px gutter.
+- Sidebar: fixed 256px, white surface, 1px right border, brand + team switcher + nav + account menu (pinned to the bottom).
+- Active nav item uses `primary-soft` background and `primary-strong` text; inactive items use `foreground-secondary` with a `surface-muted` hover.
+- On mobile (`< lg`): the sidebar becomes a slide-over `Sheet`, opened from a 56px header bar.
+- Page headers are full-bleed white with a bottom border; the content below uses `PageBody` (1280px wide, 32px vertical padding, 16–32px horizontal padding).
 
 ---
 
@@ -267,6 +272,7 @@ Design **mobile-first**. Student users often check tasks on their phone.
 
 - Height 24px, padding 0 8px, radius full (status) or 4px (labels), font 12px / 500.
 - Always include a dot or an icon alongside the text for status.
+- `Badge` variants: `primary`, `success`, `warning`, `info`, `neutral` (soft surface + `-strong` text). App-shell pills use `rounded-md` (6px).
 
 ### 7.6 Tables and lists
 
@@ -561,3 +567,4 @@ Re-check contrast for status colors in dark mode before shipping.
 | Version | Date | Notes |
 |---|---|---|
 | 1.0 | 2026-12-03 | Initial design system: Calm Focus (Indigo, Slate, Inter) |
+| 1.1 | 2026-12-05 | Application shell: fixed 256px sidebar + mobile Sheet, `primary-strong` active nav, pill surface tokens, 13px `body-tight`, semantic Badge variants |

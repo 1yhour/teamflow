@@ -30,6 +30,7 @@
   --primary: #4f46e5; /* Indigo 600 */
   --primary-hover: #4338ca; /* Indigo 700 */
   --primary-active: #3730a3; /* Indigo 800 */
+  --primary-strong: #3323cc; /* Active navigation text */
   --primary-soft: #eef2ff; /* Indigo 50 */
   --primary-soft-border: #c7d2fe; /* Indigo 200 */
   --on-primary: #ffffff;
@@ -50,6 +51,18 @@
   --info: #0369a1;
   --info-soft: #e0f2fe;
   --info-border: #7dd3fc;
+
+  /* Pill surfaces + high-contrast text used by the Figma app shell */
+  --success-surface: #f0fdf4;
+  --success-strong: #005320;
+  --warning-surface: #ffede3;
+  --warning-strong: #6e3900;
+  --info-surface: #eef0ff;
+  --info-strong: #003ea8;
+
+  /* Presence dots */
+  --status-online: #12883e;
+  --status-offline: #cbd5e1;
 
   /* Destructive aliases for shadcn components */
   --destructive: var(--danger);
@@ -78,6 +91,7 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
+  --color-primary-strong: var(--primary-strong);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-border: var(--primary-soft-border);
   --color-primary-foreground: var(--on-primary);
@@ -117,6 +131,15 @@
   --color-info-soft: var(--info-soft);
   --color-info-border: var(--info-border);
 
+  --color-success-surface: var(--success-surface);
+  --color-success-strong: var(--success-strong);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-strong: var(--warning-strong);
+  --color-info-surface: var(--info-surface);
+  --color-info-strong: var(--info-strong);
+  --color-status-online: var(--status-online);
+  --color-status-offline: var(--status-offline);
+
   /* Typography — §3.1 */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -136,6 +159,9 @@
 
   --text-h3: 1.125rem;
   --text-h3--line-height: 1.75rem;
+
+  --text-body-tight: 0.8125rem; /* 13px, Figma secondary rows */
+  --text-body-tight--line-height: 1.125rem; /* 18px */
 
   /* Shape — §5.1 (Tailwind's defaults match; declared for clarity) */
   --radius-sm: 0.25rem; /* 4px */
