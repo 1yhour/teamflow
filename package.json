@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:push": "supabase db push",
+    "db:push": "supabase db push --remote",
     "db:pull": "supabase db pull",
     "db:diff": "supabase db diff --remote",
     "db:types": "supabase gen types typescript --remote --schema public > src/types/database.ts"

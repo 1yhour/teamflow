@@ -36,6 +36,23 @@ export interface ResetInviteCodeResult {
   error: string | null;
 }
 
+export interface TeamMemberSummary {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  role: TeamRole;
+  joinedAt: string;
+}
+
+export interface TeamMembersResult {
+  members: TeamMemberSummary[];
+  error: string | null;
+}
+
+export interface TeamMemberActionResult {
+  error: string | null;
+}
+
 export interface CreateTeamState {
   formError?: string;
   fieldErrors?: {

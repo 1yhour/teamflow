@@ -18,6 +18,7 @@ import { requireUser } from "@/features/auth/server";
 import { InviteLink } from "@/features/teams/components/InviteLink";
 import { ResetInviteLinkButton } from "@/features/teams/components/ResetInviteLinkButton";
 import { RetryButton } from "@/features/teams/components/RetryButton";
+import { TeamMembersCard } from "@/features/teams/components/TeamMembersCard";
 import { getTeamForUser, getTeamInviteForOwner } from "@/features/teams/server";
 
 export const metadata: Metadata = {
@@ -89,6 +90,15 @@ async function TeamSettingsContent({
           </CardContent>
         </Card>
       )}
+
+      <Suspense fallback={<TeamMembersSkeleton />}>
+        <TeamMembersCard
+          teamId={team.id}
+          teamName={team.name}
+          currentUserId={user.id}
+          isOwner={team.role === "owner"}
+        />
+      </Suspense>
     </div>
   );
 }
@@ -224,6 +234,32 @@ function TeamSettingsSkeleton() {
         <div className="h-10 w-32 animate-pulse rounded-md bg-border" />
       </div>
       <div className="h-56 animate-pulse rounded-lg border border-border bg-card" />
+    </div>
+  );
+}
+
+function TeamMembersSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="space-y-4 rounded-lg border border-border bg-card p-4"
+    >
+      <div className="space-y-2">
+        <div className="h-6 w-24 animate-pulse rounded bg-border" />
+        <div className="h-4 w-56 max-w-full animate-pulse rounded bg-border" />
+      </div>
+      <div className="space-y-4 border-t border-border pt-4">
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="flex items-center gap-3">
+            <div className="size-10 animate-pulse rounded-full bg-border" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-40 max-w-full animate-pulse rounded bg-border" />
+              <div className="h-3 w-28 animate-pulse rounded bg-border" />
+            </div>
+            <div className="h-6 w-16 animate-pulse rounded-full bg-border" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
