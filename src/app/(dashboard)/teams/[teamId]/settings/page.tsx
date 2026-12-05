@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
 import { InviteLink } from "@/features/teams/components/InviteLink";
+import { ResetInviteLinkButton } from "@/features/teams/components/ResetInviteLinkButton";
 import { RetryButton } from "@/features/teams/components/RetryButton";
 import { getTeamForUser, getTeamInviteForOwner } from "@/features/teams/server";
 
@@ -131,8 +132,21 @@ async function OwnerInviteCard({
           Share this link with people you want to join your team.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-5">
         <InviteLink url={inviteUrl} />
+        <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-sm font-medium text-foreground">
+              Reset invite link
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-foreground-secondary">
+              Generate a new link and immediately invalidate the current one.
+            </p>
+          </div>
+          <div className="sm:shrink-0">
+            <ResetInviteLinkButton teamId={teamId} />
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

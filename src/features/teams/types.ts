@@ -31,6 +31,11 @@ export interface JoinTeamResult {
   error: string | null;
 }
 
+export interface ResetInviteCodeResult {
+  inviteCode: string | null;
+  error: string | null;
+}
+
 export interface CreateTeamState {
   formError?: string;
   fieldErrors?: {
