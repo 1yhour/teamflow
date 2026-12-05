@@ -20,6 +20,17 @@ export interface TeamAccessResult {
   error: string | null;
 }
 
+export interface TeamInviteResult {
+  inviteCode: string | null;
+  error: string | null;
+}
+
+export interface JoinTeamResult {
+  teamId: string | null;
+  invalidCode: boolean;
+  error: string | null;
+}
+
 export interface CreateTeamState {
   formError?: string;
   fieldErrors?: {

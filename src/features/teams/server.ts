@@ -4,7 +4,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 import type {
+  JoinTeamResult,
   TeamAccessResult,
+  TeamInviteResult,
   TeamListResult,
   TeamSummary,
 } from "./types";
@@ -151,4 +153,121 @@ export async function getTeamForUser(
     },
     error: null,
   };
+}
+
+/**
+ * The invite code is fetched only with an owner_id filter, so a member cannot
+ * receive it from this helper even though the teams row itself is readable.
+ */
+export async function getTeamInviteForOwner(
+  teamId: string,
+  userId: string,
+): Promise<TeamInviteResult> {
+  if (!isTeamId(teamId)) {
+    return { inviteCode: null, error: null };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      inviteCode: null,
+      error:
+        "The invite link is unavailable because Supabase is not configured. Add the environment variables and restart the server.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("teams")
+    .select("invite_code")
+    .eq("id", teamId)
+    .eq("owner_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Failed to load a team invite code", {
+      teamId,
+      code: error.code,
+      message: error.message,
+    });
+
+    return {
+      inviteCode: null,
+      error: "We couldn't load the invite link. Try again.",
+    };
+  }
+
+  if (!data?.invite_code) {
+    return { inviteCode: null, error: null };
+  }
+
+  return { inviteCode: data.invite_code, error: null };
+}
+
+/**
+ * Joins the current authenticated user to a team through the database RPC.
+ * The function returns the team id for both new and existing members, so the
+ * caller can always redirect to the team page.
+ */
+export async function joinTeamWithCode(code: string): Promise<JoinTeamResult> {
+  const inviteCode = code.trim();
+
+  if (!inviteCode) {
+    return { teamId: null, invalidCode: true, error: null };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      teamId: null,
+      invalidCode: false,
+      error:
+        "We couldn't join this team because Supabase is not configured. Add the environment variables and restart the server.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("join_team", {
+    _code: inviteCode,
+  });
+
+  if (error) {
+    console.error("Failed to join a team with an invite code", {
+      code: error.code,
+      message: error.message,
+    });
+
+    if (isInvalidInviteError(error)) {
+      return { teamId: null, invalidCode: true, error: null };
+    }
+
+    return {
+      teamId: null,
+      invalidCode: false,
+      error: "We couldn't join this team. Check your connection and try again.",
+    };
+  }
+
+  if (typeof data !== "string" || !isTeamId(data)) {
+    console.error("join_team returned an unexpected team id", data);
+
+    return {
+      teamId: null,
+      invalidCode: false,
+      error: "We couldn't join this team. Please try again.",
+    };
+  }
+
+  return { teamId: data, invalidCode: false, error: null };
+}
+
+function isInvalidInviteError(error: {
+  code?: string;
+  message?: string;
+}): boolean {
+  const message = error.message?.toLowerCase() ?? "";
+
+  return (
+    message.includes("invalid invite code") ||
+    message.includes("no longer valid") ||
+    (error.code === "P0001" && message.includes("invite"))
+  );
 }

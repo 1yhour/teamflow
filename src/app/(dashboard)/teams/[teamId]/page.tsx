@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AlertCircle, Plus } from "lucide-react";
+import { AlertCircle, Plus, Settings } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -75,6 +75,13 @@ async function TeamContent({
             className={buttonVariants({ variant: "outline" })}
           >
             All teams
+          </Link>
+          <Link
+            href={`/teams/${team.id}/settings`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <Settings aria-hidden="true" />
+            Team settings
           </Link>
           <Link href="/teams/new" className={buttonVariants()}>
             <Plus aria-hidden="true" />

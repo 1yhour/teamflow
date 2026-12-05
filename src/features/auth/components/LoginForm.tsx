@@ -16,7 +16,9 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, isConfigured } = useAuth();
-  const nextPath = getSafeRedirectPath(searchParams.get("next"));
+  const nextPath = getSafeRedirectPath(
+    searchParams.get("returnTo") ?? searchParams.get("next"),
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
