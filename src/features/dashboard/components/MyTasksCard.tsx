@@ -59,8 +59,8 @@ export function MyTasksCard({ tasks, today }: MyTasksCardProps) {
         className="gap-0"
       >
         <div className="flex flex-col gap-3 border-b border-border px-4 pt-4 pb-[17px] md:flex-row md:items-center md:justify-between md:px-6">
-          <h2 className="text-base leading-6 font-semibold tracking-[-0.1px] text-foreground">
-            My Tasks{" "}
+          <h2 className="flex items-center gap-2 text-base leading-6 font-semibold tracking-[-0.1px] text-foreground">
+            My Tasks
             <span className="text-xs leading-4 font-medium text-foreground-secondary">
               ({activeCount})
             </span>
@@ -68,13 +68,13 @@ export function MyTasksCard({ tasks, today }: MyTasksCardProps) {
 
           <TabsList
             aria-label="Filter my tasks"
-            className="h-8 max-w-full gap-0.5 overflow-x-auto rounded-lg bg-background p-1"
+            className="h-8 max-w-full gap-1 overflow-x-auto rounded-lg bg-background p-1"
           >
             {TABS.map((tab) => (
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
-                className="h-6 shrink-0 rounded-md px-2.5 text-xs font-medium data-active:bg-surface data-active:shadow-stat"
+                className="h-6 shrink-0 rounded-md px-3 text-xs font-medium data-active:bg-surface data-active:shadow-stat"
               >
                 {tab.label}
               </TabsTrigger>

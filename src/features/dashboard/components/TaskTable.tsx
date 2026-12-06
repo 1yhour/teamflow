@@ -81,7 +81,7 @@ export function TaskTable({ tasks, today, emptyMessage }: TaskTableProps) {
                       className="mt-0.5 size-4 shrink-0 text-danger"
                     />
                   ) : null}
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1">
                     <p
                       className={cn(
                         "text-sm leading-5 font-semibold text-foreground",
@@ -90,8 +90,8 @@ export function TaskTable({ tasks, today, emptyMessage }: TaskTableProps) {
                     >
                       {task.title}
                     </p>
-                    <p className="text-body-tight text-foreground-secondary">
-                      {task.projectName}
+                    <p className="truncate text-body-tight text-foreground-secondary">
+                      {task.projectName} · {task.teamName}
                     </p>
                   </div>
                 </div>

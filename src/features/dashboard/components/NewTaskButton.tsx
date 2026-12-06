@@ -26,9 +26,9 @@ export function NewTaskButton() {
             type="button"
             aria-disabled="true"
             onClick={(event) => event.preventDefault()}
-            className="h-9 rounded-lg px-3.5"
+            className="h-9 rounded-lg px-4"
           >
-            <Plus aria-hidden="true" />
+            <Plus aria-hidden="true" className="size-[18px]" />
             New Task
           </Button>
         </TooltipTrigger>

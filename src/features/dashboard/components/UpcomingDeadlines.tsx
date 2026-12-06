@@ -29,21 +29,21 @@ export function UpcomingDeadlines({ tasks, today }: UpcomingDeadlinesProps) {
             No deadlines in the next 7 days.
           </p>
         ) : (
-          <ul className="divide-y divide-border">
+          <ul className="flex flex-col gap-3">
             {upcoming.map((task) => {
               const due = getDueState(task.dueDate, task.status, today);
 
               return (
                 <li
                   key={task.id}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  className="flex items-center justify-between gap-3 border-b border-border pb-[13px] last:border-b-0 last:pb-0"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1">
                     <p className="truncate text-sm leading-5 font-semibold text-foreground">
                       {task.title}
                     </p>
                     <p className="truncate text-body-tight text-foreground-secondary">
-                      {task.projectName}
+                      {task.teamName}
                     </p>
                   </div>
 
