@@ -1,20 +1,24 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Short team badge used by the switcher. Prefers a letter + digit ("C4" for
- * "CS 401 Capstone") and falls back to two letters when the name has no digit.
+ * Team badge initials: the first character of the first two words, matching
+ * the Figma tiles ("CS 401 Capstone" -> "C4", "Robotics Club" -> "RC").
+ * A single-word name falls back to its first two characters.
  */
 export function getTeamInitials(name: string): string {
-  const trimmed = name.trim();
+  const words = name.trim().split(/\s+/).filter(Boolean);
 
-  if (!trimmed) {
+  if (words.length === 0) {
     return "TF";
   }
 
-  const letters = trimmed.match(/[a-z]/gi) ?? [];
-  const digits = trimmed.match(/\d/g) ?? [];
-  const first = letters[0] ?? "T";
-  const second = digits[0] ?? letters[1] ?? "F";
+  const first = Array.from(words[0])[0] ?? "T";
+
+  if (words.length === 1) {
+    return Array.from(words[0]).slice(0, 2).join("").toUpperCase();
+  }
+
+  const second = Array.from(words[1])[0] ?? "";
 
   return `${first}${second}`.toUpperCase();
 }
