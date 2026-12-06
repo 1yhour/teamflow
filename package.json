@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/dates.test.ts",
     "db:push": "supabase db push --remote",
     "db:pull": "supabase db pull",
     "db:diff": "supabase db diff --remote",
