@@ -59,7 +59,16 @@
 
 Solid destructive button: background `#DC2626`, hover `#B91C1C`, text white.
 
-The app shell also uses deeper pill surfaces (`success-surface`, `warning-surface`, `info-surface`) with matching `-strong` text tokens, plus `status-online` / `status-offline` for presence dots. These live in `globals.css` and are exposed as Tailwind utilities.
+The app shell also uses deeper pill surfaces (`success-surface`, `warning-surface`, `info-surface`, `danger-surface`) with matching `-strong` text tokens, plus `status-online` / `status-offline` for presence dots. These live in `globals.css` and are exposed as Tailwind utilities.
+
+Dashboard metadata adds:
+
+| Token | Hex | Usage |
+|---|---|---|
+| `danger-surface` | `#FFEDEA` | High-priority pill, overdue stat icon |
+| `danger-strong` | `#93000B` | High-priority pill text |
+| `positive` | `#12883E` | Positive deltas such as "+2 this week" |
+| `due-today` | `#B36205` | "Today" due label on white surfaces |
 
 ### 2.3 Task status colors
 
@@ -75,10 +84,9 @@ The app shell also uses deeper pill surfaces (`success-surface`, `warning-surfac
 
 | Priority | Icon | Text/Icon | Background |
 |---|---|---|---|
-| Low | `ArrowDown` | `#475569` | `#F1F5F9` |
-| Medium | `Minus` | `#B45309` | `#FEF3C7` |
-| High | `ArrowUp` | `#C2410C` | `#FFEDD5` |
-| Urgent | `Flame` | `#DC2626` | `#FEE2E2` |
+| Low | `ArrowDown` | `#0F172A` | `#F1F5F9` |
+| Medium | `Minus` | `#6E3900` | `#FFEDE3` |
+| High | `ArrowUp` | `#93000B` | `#FFEDEA` |
 
 ### 2.5 Avatar colors (for users without a photo)
 
@@ -96,6 +104,9 @@ Use a deterministic color from the user's id or name. Text is always white.
 | `#FFFFFF` on `#4F46E5` | ~6.3:1 | Pass (AA) |
 | `#15803D` on `#DCFCE7` | ~4.9:1 | Pass (AA) |
 | `#B45309` on `#FEF3C7` | ~4.8:1 | Pass (AA) |
+| `#B36205` on `#FFFFFF` | 4.50:1 | Pass (AA, thin). Only use on white card surfaces |
+| `#12883E` on `#FFFFFF` | 4.55:1 | Pass (AA) |
+| `#93000B` on `#FFEDEA` | 8.3:1 | Pass (AAA) |
 
 Avoid light variants (e.g. `#22C55E`, `#F59E0B`) for text. They fail contrast. Use them only for dots and decorative fills.
 
@@ -183,10 +194,10 @@ Design **mobile-first**. Student users often check tasks on their phone.
 
 | Token | Value | Usage |
 |---|---|---|
-| `radius-sm` | 4px | Badges, checkboxes |
-| `radius-md` | 6px | Buttons, inputs |
-| `radius-lg` | 8px | Cards, popovers (default `--radius`) |
-| `radius-xl` | 12px | Modals, large panels |
+| `radius-sm` | 4px | Small labels, checkboxes |
+| `radius-md` | 6px | Badges, inputs |
+| `radius-lg` | 8px | Buttons, icons, team tiles |
+| `radius-xl` | 12px | Cards and dashboard panels |
 | `radius-full` | 9999px | Avatars, pills |
 
 ### 5.2 Borders
@@ -202,6 +213,13 @@ Design **mobile-first**. Student users often check tasks on their phone.
 | 1 | `0 1px 2px rgba(15,23,42,0.06)` | Cards on hover, kanban cards |
 | 2 | `0 4px 12px rgba(15,23,42,0.08)` | Dropdowns, popovers |
 | 3 | `0 12px 32px rgba(15,23,42,0.14)` | Modals, dragged items |
+
+Dashboard-specific elevation:
+
+| Token | Shadow | Usage |
+|---|---|---|
+| `shadow-stat` | `0 1px 1px rgba(0,0,0,0.05)` | Stat cards, active segmented-tab pill |
+| `shadow-panel` | `0 1px 2px rgba(0,0,0,0.05)` | Main dashboard cards |
 
 ### 5.4 Motion
 
@@ -258,7 +276,7 @@ Design **mobile-first**. Student users often check tasks on their phone.
 
 ### 7.3 Cards
 
-- Background white, border `#E2E8F0`, radius 8px, padding 16-24px.
+- Background white, border `#E2E8F0`, radius 12px, padding 16-24px.
 - Interactive cards: hover shows elevation 1 and border `#CBD5E1`.
 - Structure: title (H3), optional description (secondary), content, optional footer actions.
 
@@ -270,13 +288,13 @@ Design **mobile-first**. Student users often check tasks on their phone.
 
 ### 7.5 Badges and status pills
 
-- Height 24px, padding 0 8px, radius full (status) or 4px (labels), font 12px / 500.
+- Height 20px, padding 0 8px, radius 6px (labels) or full (status), font 12px/500 with `0.1px` tracking.
 - Always include a dot or an icon alongside the text for status.
-- `Badge` variants: `primary`, `success`, `warning`, `info`, `neutral` (soft surface + `-strong` text). App-shell pills use `rounded-md` (6px).
+- `Badge` variants: `primary`, `success`, `warning`, `info`, `danger`, `neutral` (soft surface + `-strong` text). The neutral variant uses `#0F172A` text.
 
 ### 7.6 Tables and lists
 
-- Header row: `surface-muted`, 12-14px / 500, `foreground-secondary`, uppercase optional.
+- Header row: `surface-muted` or `background` (dashboard task table), 12-14px / 500, `foreground-secondary`, uppercase optional.
 - Row height 48px (comfortable) or 40px (compact). Border-bottom 1px.
 - Hover row: `#F8FAFC`. Selected row: `primary-soft`.
 - Numbers right-aligned. Text left-aligned.
@@ -292,7 +310,7 @@ Design **mobile-first**. Student users often check tasks on their phone.
 
 - **Sidebar item:** height 36px, padding 0 12px, radius 6px, icon 20px, label 14/500.
   - Default: `#475569`. Hover: `#F1F5F9`. Active: background `#EEF2FF`, text `#4F46E5`.
-- **Tabs:** underline style, active tab has a 2px `#4F46E5` bottom border and `#0F172A` text.
+- **Tabs:** two styles. Use a segmented control for dashboard filters (container `background`, active pill white with `shadow-stat`), and underline tabs for page-level sections (2px `#4F46E5` bottom border, `#0F172A` text).
 - **Breadcrumbs:** 14px, separator `/` or chevron, current page in `#0F172A`.
 
 ### 7.8 Modals, dialogs, and drawers

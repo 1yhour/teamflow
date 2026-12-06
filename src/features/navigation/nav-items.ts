@@ -24,7 +24,8 @@ export const MAIN_NAV_ITEMS: readonly NavItem[] = [
     label: "My Tasks",
     href: "/my-tasks",
     icon: CircleCheck,
-    badge: 4,
+    // Mock open-task count. Replace with the dashboard query once tasks ship.
+    badge: 6,
     soon: true,
   },
   { label: "Projects", href: "/projects", icon: Folder, soon: true },

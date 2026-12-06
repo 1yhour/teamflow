@@ -59,6 +59,12 @@
   --warning-strong: #6e3900;
   --info-surface: #eef0ff;
   --info-strong: #003ea8;
+  --danger-surface: #ffedea;
+  --danger-strong: #93000b;
+
+  /* Dashboard task metadata */
+  --positive: #12883e;
+  --due-today: #b36205;
 
   /* Presence dots */
   --status-online: #12883e;
@@ -137,6 +143,10 @@
   --color-warning-strong: var(--warning-strong);
   --color-info-surface: var(--info-surface);
   --color-info-strong: var(--info-strong);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-strong: var(--danger-strong);
+  --color-positive: var(--positive);
+  --color-due-today: var(--due-today);
   --color-status-online: var(--status-online);
   --color-status-offline: var(--status-offline);
 
@@ -173,6 +183,8 @@
   --shadow-1: 0 1px 2px rgb(15 23 42 / 0.06);
   --shadow-2: 0 4px 12px rgb(15 23 42 / 0.08);
   --shadow-3: 0 12px 32px rgb(15 23 42 / 0.14);
+  --shadow-stat: 0 1px 1px rgb(0 0 0 / 0.05);
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.05);
 
   /* Motion — §5.4. Utility transitions default to the base speed. */
   --default-transition-duration: 150ms;
