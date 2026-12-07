@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   addDays,
+  formatRelativeTime,
   formatShortDate,
   getDueState,
   getGreeting,
@@ -102,4 +103,18 @@ test("getGreeting changes at noon and 6pm", () => {
   assert.equal(getGreeting(new Date(2026, 11, 6, 12, 0)), "afternoon");
   assert.equal(getGreeting(new Date(2026, 11, 6, 17, 59)), "afternoon");
   assert.equal(getGreeting(new Date(2026, 11, 6, 18, 0)), "evening");
+});
+
+test("formatRelativeTime covers minutes through years", () => {
+  const now = new Date("2026-12-06T12:00:00.000Z");
+
+  assert.equal(formatRelativeTime("2026-12-06T11:59:30.000Z", now), "just now");
+  assert.equal(formatRelativeTime("2026-12-06T11:45:00.000Z", now), "15 minutes ago");
+  assert.equal(formatRelativeTime("2026-12-06T09:00:00.000Z", now), "3 hours ago");
+  assert.equal(formatRelativeTime("2026-12-05T11:00:00.000Z", now), "yesterday");
+  assert.equal(formatRelativeTime("2026-12-01T12:00:00.000Z", now), "5 days ago");
+  assert.equal(formatRelativeTime("2026-11-15T12:00:00.000Z", now), "3 weeks ago");
+  assert.equal(formatRelativeTime("2026-09-06T12:00:00.000Z", now), "3 months ago");
+  assert.equal(formatRelativeTime("2024-12-06T12:00:00.000Z", now), "2 years ago");
+  assert.equal(formatRelativeTime("not-a-date", now), "");
 });

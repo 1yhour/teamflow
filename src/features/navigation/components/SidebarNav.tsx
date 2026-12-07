@@ -32,22 +32,47 @@ export function SidebarNavSkeleton() {
         <div className="flex flex-col gap-1">
           <div className="h-9 animate-pulse rounded-lg bg-surface-muted" />
           <div className="h-9 animate-pulse rounded-lg bg-surface-muted" />
+          <div className="h-9 animate-pulse rounded-lg bg-surface-muted" />
         </div>
       </div>
     </div>
   );
 }
 
-export function SidebarNav() {
+interface SidebarNavProps {
+  /** Real team count from the shell query; null while loading or on error. */
+  teamCount?: number | null;
+}
+
+export function SidebarNav({ teamCount = null }: SidebarNavProps) {
   const pathname = usePathname();
   const activeTeamId = pathname.match(/^\/teams\/([^/]+)/)?.[1] ?? null;
 
   const workspaceHrefs = {
+    teams: "/teams",
     members: activeTeamId ? `/teams/${activeTeamId}` : "/teams",
     settings: activeTeamId
       ? `/teams/${activeTeamId}/settings`
       : "/teams",
   } as const;
+
+  function isWorkspaceItemActive(key: keyof typeof workspaceHrefs): boolean {
+    if (key === "teams") {
+      // A specific team page highlights "Current team members" instead, so
+      // only the index and the create page light up "My Teams".
+      return pathname === "/teams" || pathname === "/teams/new";
+    }
+
+    return Boolean(activeTeamId) && pathname === workspaceHrefs[key];
+  }
+
+  function getWorkspaceCount(item: (typeof WORKSPACE_NAV_ITEMS)[number]) {
+    if (item.key === "teams") {
+      return teamCount ?? undefined;
+    }
+
+    return item.count;
+  }
 
   return (
     <nav aria-label="Workspace" className="flex flex-col gap-4">
@@ -109,7 +134,8 @@ export function SidebarNav() {
         <ul className="flex flex-col gap-1">
           {WORKSPACE_NAV_ITEMS.map((item) => {
             const href = workspaceHrefs[item.key];
-            const active = Boolean(activeTeamId) && pathname === href;
+            const active = isWorkspaceItemActive(item.key);
+            const count = getWorkspaceCount(item);
             const Icon = item.icon;
 
             return (
@@ -126,9 +152,9 @@ export function SidebarNav() {
                 >
                   <Icon aria-hidden="true" className="size-5 shrink-0" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.count ? (
+                  {count ? (
                     <span className="text-xs font-medium text-foreground-secondary">
-                      {item.count}
+                      {count}
                     </span>
                   ) : null}
                 </Link>

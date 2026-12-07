@@ -6,7 +6,8 @@ import {
   TeamSwitcherSlot,
 } from "@/features/teams/components/TeamSwitcherSlot";
 
-import { SidebarNav, SidebarNavSkeleton } from "./SidebarNav";
+import { SidebarNavSkeleton } from "./SidebarNav";
+import { SidebarNavSlot } from "./SidebarNavSlot";
 import { SidebarUserSkeleton, SidebarUserSlot } from "./SidebarUserSlot";
 
 export function AppSidebar() {
@@ -20,7 +21,7 @@ export function AppSidebar() {
         </Suspense>
 
         <Suspense fallback={<SidebarNavSkeleton />}>
-          <SidebarNav />
+          <SidebarNavSlot />
         </Suspense>
       </div>
 

@@ -57,6 +57,61 @@ export function formatLongDate(value: DateOnly): string {
   }).format(parseDateOnly(value));
 }
 
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+/**
+ * "3 days ago", "yesterday", "last month" for an ISO timestamp.
+ * Used by the team cards; `now` is injectable so the output is testable.
+ */
+export function formatRelativeTime(value: string | Date, now = new Date()): string {
+  const date = value instanceof Date ? value : new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const delta = date.getTime() - now.getTime();
+  const magnitude = Math.abs(delta);
+  const sign = delta <= 0 ? -1 : 1;
+  const formatter = new Intl.RelativeTimeFormat("en-US", {
+    numeric: "auto",
+  });
+
+  if (magnitude < MINUTE_MS) {
+    return delta <= 0 ? "just now" : "in a moment";
+  }
+
+  if (magnitude < HOUR_MS) {
+    return formatter.format(sign * Math.round(magnitude / MINUTE_MS), "minute");
+  }
+
+  if (magnitude < DAY_MS) {
+    return formatter.format(sign * Math.round(magnitude / HOUR_MS), "hour");
+  }
+
+  if (magnitude < 7 * DAY_MS) {
+    return formatter.format(sign * Math.round(magnitude / DAY_MS), "day");
+  }
+
+  if (magnitude < 30 * DAY_MS) {
+    return formatter.format(
+      sign * Math.round(magnitude / (7 * DAY_MS)),
+      "week",
+    );
+  }
+
+  if (magnitude < 365 * DAY_MS) {
+    return formatter.format(
+      sign * Math.round(magnitude / (30 * DAY_MS)),
+      "month",
+    );
+  }
+
+  return formatter.format(sign * Math.round(magnitude / (365 * DAY_MS)), "year");
+}
+
 export type DueStateKind = "none" | "overdue" | "today" | "upcoming";
 
 export interface DueState {

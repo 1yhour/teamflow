@@ -10,10 +10,29 @@ export interface TeamSummary {
 
 export type TeamDetail = TeamSummary;
 
+/**
+ * Row shape for the My Teams grid. `projectCount` stays 0 until the projects
+ * slice ships.
+ */
+export interface TeamCardSummary extends TeamSummary {
+  description: string | null;
+  memberCount: number;
+  /** TODO(projects): count projects for the team once that slice exists. */
+  projectCount: number;
+}
+
 export interface TeamListResult {
   teams: TeamSummary[];
   error: string | null;
 }
+
+export interface MyTeamsResult {
+  teams: TeamCardSummary[];
+  activeTeamId: string | null;
+  error: string | null;
+}
+
+export type MyTeamsMockState = "populated" | "empty" | "error" | "long-name";
 
 export interface TeamAccessResult {
   team: TeamDetail | null;
@@ -57,6 +76,7 @@ export interface CreateTeamState {
   formError?: string;
   fieldErrors?: {
     name?: string;
+    description?: string;
   };
 }
 

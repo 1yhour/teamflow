@@ -7,10 +7,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 
 import { createTeam } from "../actions";
 import { INITIAL_CREATE_TEAM_STATE } from "../types";
-import { TEAM_NAME_MAX_LENGTH, validateTeamName } from "../validation";
+import {
+  normalizeTeamDescription,
+  TEAM_DESCRIPTION_MAX_LENGTH,
+  TEAM_NAME_MAX_LENGTH,
+  validateTeamDescription,
+  validateTeamName,
+} from "../validation";
+
+interface ClientErrors {
+  name?: string;
+  description?: string;
+}
 
 export function CreateTeamForm() {
   const [state, formAction, isPending] = useActionState(
@@ -18,16 +30,27 @@ export function CreateTeamForm() {
     INITIAL_CREATE_TEAM_STATE,
   );
   const [name, setName] = useState("");
-  const [clientError, setClientError] = useState<string | null>(null);
+  const [description, setDescription] = useState("");
+  const [clientErrors, setClientErrors] = useState<ClientErrors>({});
   const [showServerFeedback, setShowServerFeedback] = useState(true);
 
   const nameError =
-    clientError ?? (showServerFeedback ? state.fieldErrors?.name : undefined);
+    clientErrors.name ??
+    (showServerFeedback ? state.fieldErrors?.name : undefined);
+  const descriptionError =
+    clientErrors.description ??
+    (showServerFeedback ? state.fieldErrors?.description : undefined);
   const formError = showServerFeedback ? state.formError : undefined;
 
   function handleNameChange(value: string) {
     setName(value);
-    setClientError(null);
+    setClientErrors((errors) => ({ ...errors, name: undefined }));
+    setShowServerFeedback(false);
+  }
+
+  function handleDescriptionChange(value: string) {
+    setDescription(value);
+    setClientErrors((errors) => ({ ...errors, description: undefined }));
     setShowServerFeedback(false);
   }
 
@@ -37,16 +60,21 @@ export function CreateTeamForm() {
       return;
     }
 
-    const validationError = validateTeamName(name);
+    const errors: ClientErrors = {
+      name: validateTeamName(name),
+      description: validateTeamDescription(
+        normalizeTeamDescription(description),
+      ),
+    };
 
-    if (validationError) {
+    if (errors.name || errors.description) {
       event.preventDefault();
-      setClientError(validationError);
+      setClientErrors(errors);
       setShowServerFeedback(false);
       return;
     }
 
-    setClientError(null);
+    setClientErrors({});
     setShowServerFeedback(true);
   }
 
@@ -85,6 +113,45 @@ export function CreateTeamForm() {
         )}
       </div>
 
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="teamDescription">Description (optional)</Label>
+          <span
+            aria-hidden="true"
+            className="text-xs text-foreground-secondary"
+          >
+            {description.length}/{TEAM_DESCRIPTION_MAX_LENGTH}
+          </span>
+        </div>
+        <Textarea
+          id="teamDescription"
+          name="description"
+          value={description}
+          onChange={(event) => handleDescriptionChange(event.target.value)}
+          placeholder="What is this team working on?"
+          maxLength={TEAM_DESCRIPTION_MAX_LENGTH}
+          disabled={isPending}
+          aria-invalid={Boolean(descriptionError)}
+          aria-describedby={
+            descriptionError
+              ? "teamDescription-error"
+              : "teamDescription-help"
+          }
+        />
+        {descriptionError ? (
+          <p id="teamDescription-error" className="text-xs text-danger">
+            {descriptionError}
+          </p>
+        ) : (
+          <p
+            id="teamDescription-help"
+            className="text-xs leading-5 text-foreground-secondary"
+          >
+            Shown on your team card under the name.
+          </p>
+        )}
+      </div>
+
       {formError ? (
         <p
           role="alert"
@@ -97,10 +164,10 @@ export function CreateTeamForm() {
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending}>
           {isPending ? <Spinner className="size-4" /> : null}
-          {isPending ? "Creating…" : "Create team"}
+          {isPending ? "Creating..." : "Create team"}
         </Button>
         <Link
-          href="/dashboard"
+          href="/teams"
           className="text-sm font-medium text-foreground-secondary transition hover:text-foreground"
         >
           Cancel

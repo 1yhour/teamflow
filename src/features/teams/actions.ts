@@ -13,9 +13,14 @@ import type {
   TeamMemberActionResult,
   TeamRole,
 } from "./types";
-import { normalizeTeamName, validateTeamName } from "./validation";
+import {
+  normalizeTeamDescription,
+  normalizeTeamName,
+  validateTeamDescription,
+  validateTeamName,
+} from "./validation";
 
-const DASHBOARD_PATH = "/dashboard";
+const TEAMS_PATH = "/teams";
 
 export async function createTeam(
   _previousState: CreateTeamState,
@@ -41,6 +46,16 @@ export async function createTeam(
     return { fieldErrors: { name: nameError } };
   }
 
+  const rawDescription = formData.get("description");
+  const description = normalizeTeamDescription(
+    typeof rawDescription === "string" ? rawDescription : "",
+  );
+  const descriptionError = validateTeamDescription(description);
+
+  if (descriptionError) {
+    return { fieldErrors: { description: descriptionError } };
+  }
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getClaims();
@@ -55,7 +70,7 @@ export async function createTeam(
     // table grants intentionally forbid it.
     const { error: insertError } = await supabase
       .from("teams")
-      .insert({ name, owner_id: userId });
+      .insert({ name, description, owner_id: userId });
 
     if (insertError) {
       console.error("Failed to create a team", {
@@ -77,8 +92,11 @@ export async function createTeam(
     };
   }
 
-  revalidatePath(DASHBOARD_PATH);
-  redirect(`${DASHBOARD_PATH}?created=1`);
+  // The new membership has the newest joined_at, so it becomes the active
+  // team on /teams and the shell's current team.
+  revalidatePath(TEAMS_PATH);
+  revalidatePath("/dashboard");
+  redirect(TEAMS_PATH);
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Settings,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,14 +39,15 @@ export const MAIN_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export interface WorkspaceNavItem {
-  key: "members" | "settings";
+  key: "teams" | "members" | "settings";
   label: string;
   icon: LucideIcon;
-  /** Mock count until team membership is wired into the shell. */
+  /** Static count. "My Teams" gets its count from real data instead. */
   count?: number;
 }
 
 export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
+  { key: "teams", label: "My Teams", icon: UsersRound },
   {
     key: "members",
     label: "Current team members",
