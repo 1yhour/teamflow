@@ -59,8 +59,8 @@ export function SidebarNav({ teamCount = null }: SidebarNavProps) {
   function isWorkspaceItemActive(key: keyof typeof workspaceHrefs): boolean {
     if (key === "teams") {
       // A specific team page highlights "Current team members" instead, so
-      // only the index and the create page light up "My Teams".
-      return pathname === "/teams" || pathname === "/teams/new";
+      // only the index lights up "My Teams".
+      return pathname === "/teams";
     }
 
     return Boolean(activeTeamId) && pathname === workspaceHrefs[key];

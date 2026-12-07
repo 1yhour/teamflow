@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { TriangleAlert, Users } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CreateTeamButton } from "@/features/teams/components/CreateTeamButton";
 
 import { RetryButton } from "./RetryButton";
 
@@ -36,12 +35,7 @@ export function NoTeamsState() {
           </p>
         </div>
 
-        <Link
-          href="/teams/new"
-          className={buttonVariants({ className: "rounded-lg" })}
-        >
-          Create team
-        </Link>
+        <CreateTeamButton className="rounded-lg">Create team</CreateTeamButton>
       </div>
     </Card>
   );

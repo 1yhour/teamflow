@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
+import { CreateTeamButton } from "@/features/teams/components/CreateTeamButton";
 import { RetryButton } from "@/features/teams/components/RetryButton";
 import { TeamRoleBadge } from "@/features/teams/components/TeamRoleBadge";
 import { getTeamForUser } from "@/features/teams/server";
@@ -86,10 +87,10 @@ async function TeamContent({
             <Settings aria-hidden="true" />
             Team settings
           </Link>
-          <Link href="/teams/new" className={buttonVariants()}>
+          <CreateTeamButton>
             <Plus aria-hidden="true" />
             New team
-          </Link>
+          </CreateTeamButton>
         </div>
       </section>
 

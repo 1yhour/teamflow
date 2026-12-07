@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -19,8 +18,6 @@ import {
   validateTeamDescription,
   validateTeamName,
 } from "./validation";
-
-const TEAMS_PATH = "/teams";
 
 export async function createTeam(
   _previousState: CreateTeamState,
@@ -93,10 +90,12 @@ export async function createTeam(
   }
 
   // The new membership has the newest joined_at, so it becomes the active
-  // team on /teams and the shell's current team.
-  revalidatePath(TEAMS_PATH);
+  // team on /teams and the shell's current team. The dialog closes itself and
+  // refreshes the route after this resolves.
+  revalidatePath("/teams");
   revalidatePath("/dashboard");
-  redirect(TEAMS_PATH);
+
+  return { success: true };
 }
 
 /**
@@ -415,7 +414,7 @@ function getCreateTeamErrorMessage(error: {
     case "42501":
       return "You don't have permission to create a team. Sign in again and retry.";
     case "23514":
-      return "That team name isn't valid. Use 2 to 80 characters.";
+      return "That team name isn't valid. Use 2 to 40 characters.";
     case "23503":
       return "Your profile isn't ready yet. Sign out and back in, then retry.";
     case "23505":
@@ -431,7 +430,7 @@ function getCreateTeamErrorMessage(error: {
   }
 
   if (message.includes("name")) {
-    return "That team name isn't valid. Use 2 to 80 characters.";
+    return "That team name isn't valid. Use 2 to 40 characters.";
   }
 
   return "We couldn't create the team. Please try again.";

@@ -78,6 +78,8 @@ export interface CreateTeamState {
     name?: string;
     description?: string;
   };
+  /** True after the team (and its owner membership) is committed. */
+  success?: boolean;
 }
 
 export const INITIAL_CREATE_TEAM_STATE: CreateTeamState = {};
