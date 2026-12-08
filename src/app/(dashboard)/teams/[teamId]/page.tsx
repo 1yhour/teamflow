@@ -2,178 +2,276 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AlertCircle, Plus, Settings } from "lucide-react";
+import { AlertCircle, Settings, UserPlus, Users } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
+import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { RetryButton } from "@/features/teams/components/RetryButton";
-import { TeamRoleBadge } from "@/features/teams/components/TeamRoleBadge";
-import { getTeamForUser } from "@/features/teams/server";
+import { TeamMembersCallout } from "@/features/teams/components/TeamMembersCallout";
+import { TeamMembersSkeleton } from "@/features/teams/components/TeamMembersSkeleton";
+import { TeamMembersTable } from "@/features/teams/components/TeamMembersTable";
+import {
+  createTeamMembersMock,
+  isTeamMembersMockState,
+} from "@/features/teams/mock";
+import { getTeamForUser, getTeamMembers } from "@/features/teams/server";
+import type {
+  TeamDetail,
+  TeamMemberSummary,
+} from "@/features/teams/types";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Team",
+  title: "Team Members",
 };
 
-const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-});
-
-export default function TeamPage({ params }: PageProps<"/teams/[teamId]">) {
+export default function TeamMembersPage({
+  params,
+  searchParams,
+}: PageProps<"/teams/[teamId]">) {
   return (
-    <PageBody>
-      <Suspense fallback={<TeamSkeleton />}>
-        <TeamContent params={params} />
-      </Suspense>
-    </PageBody>
+    <Suspense fallback={<TeamMembersSkeleton />}>
+      <TeamMembersContent params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function TeamContent({
+async function TeamMembersContent({
   params,
-}: Pick<PageProps<"/teams/[teamId]">, "params">) {
-  const user = await requireUser();
+  searchParams,
+}: Pick<PageProps<"/teams/[teamId]">, "params" | "searchParams">) {
   const { teamId } = await params;
+  const search = await searchParams;
+  const mockState =
+    process.env.NODE_ENV === "production"
+      ? undefined
+      : typeof search.mock === "string"
+        ? search.mock
+        : undefined;
+
+  if (isTeamMembersMockState(mockState)) {
+    if (mockState === "loading") {
+      // Keep the skeleton on screen long enough to inspect it.
+      await new Promise((resolve) => setTimeout(resolve, 1_200));
+      return <TeamMembersSkeleton />;
+    }
+
+    if (mockState === "error") {
+      return (
+        <TeamMembersErrorPage
+          teamId={teamId}
+          message="We couldn't load the members. Check your connection and try again."
+        />
+      );
+    }
+
+    const mock = createTeamMembersMock(mockState);
+
+    return (
+      <TeamMembersView
+        team={{ ...mock.team, id: teamId }}
+        members={mock.members}
+        currentUserId={mock.viewerId}
+      />
+    );
+  }
+
+  const user = await requireUser();
   const { team, error } = await getTeamForUser(teamId, user.id);
 
   if (error) {
-    return <TeamError message={error} />;
+    return <TeamMembersErrorPage teamId={teamId} message={error} />;
   }
 
   if (!team) {
     notFound();
   }
 
-  const roleLabel = team.role === "owner" ? "an owner" : "a member";
+  const membersResult = await getTeamMembers(team.id);
 
   return (
-    <div className="space-y-8">
-      <section className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+    <TeamMembersView
+      team={team}
+      members={membersResult.members}
+      currentUserId={user.id}
+      membersError={membersResult.error}
+    />
+  );
+}
+
+function TeamMembersView({
+  team,
+  members,
+  currentUserId,
+  membersError = null,
+}: {
+  team: TeamDetail;
+  members: TeamMemberSummary[];
+  currentUserId: string;
+  membersError?: string | null;
+}) {
+  const isOwner = team.role === "owner";
+  const memberCount = membersError ? team.memberCount : members.length;
+  const countLabel = `${memberCount} member${memberCount === 1 ? "" : "s"}`;
+  const description = team.description
+    ? `${team.description} · Manage team roles and invitations.`
+    : "Manage team roles and invitations.";
+
+  return (
+    <>
+      <PageHeader
+        breadcrumbs={[
+          { label: team.name, href: `/teams/${team.id}` },
+          { label: "Team Members" },
+        ]}
+        title={team.name}
+        titleAccessory={
+          <Badge
+            variant="primary"
+            className="h-5 shrink-0 rounded-md px-2 text-xs leading-4 font-medium tracking-[0.1px]"
+          >
+            {countLabel}
+          </Badge>
+        }
+        description={description}
+        actions={
+          isOwner ? (
+            <>
+              <Link
+                href={`/teams/${team.id}/settings`}
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "h-[38px]",
+                )}
+              >
+                <Settings aria-hidden="true" className="size-[18px]" />
+                Team settings
+              </Link>
+              <Link
+                href={`/teams/${team.id}/settings#invite`}
+                className={cn(buttonVariants(), "h-9")}
+              >
+                <UserPlus aria-hidden="true" className="size-[18px]" />
+                Invite Members
+              </Link>
+            </>
+          ) : undefined
+        }
+      />
+
+      <PageBody>
+        <div className="space-y-6">
+          <TeamMembersCallout role={team.role} />
+
+          {isOwner && !membersError && members.length === 1 ? (
+            <SoloOwnerHint teamId={team.id} teamName={team.name} />
+          ) : null}
+
+          {membersError ? (
+            <MembersLoadError message={membersError} />
+          ) : (
+            <TeamMembersTable
+              teamId={team.id}
+              teamName={team.name}
+              members={members}
+              currentUserId={currentUserId}
+              viewerRole={team.role}
+            />
+          )}
+        </div>
+      </PageBody>
+    </>
+  );
+}
+
+function SoloOwnerHint({
+  teamId,
+  teamName,
+}: {
+  teamId: string;
+  teamName: string;
+}) {
+  return (
+    <section
+      aria-labelledby="solo-owner-heading"
+      className="flex flex-col gap-4 rounded-xl border border-dashed border-border bg-card px-6 py-5 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
+          <Users aria-hidden="true" className="size-[18px]" />
+        </span>
         <div>
-          <p className="text-sm font-medium text-primary">Team</p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-              {team.name}
-            </h1>
-            <TeamRoleBadge role={team.role} />
-          </div>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground-secondary">
-            You&apos;re {roleLabel} of this team. Joined{" "}
-            {DATE_FORMATTER.format(new Date(team.joinedAt))}.
+          <h2
+            id="solo-owner-heading"
+            className="text-sm font-medium text-foreground"
+          >
+            Invite classmates to get started
+          </h2>
+          <p className="mt-1 text-sm leading-5 text-foreground-secondary">
+            You&apos;re the only member of {teamName} so far. Share an invite
+            link to bring your team in.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            href="/teams"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            All teams
-          </Link>
-          <Link
-            href={`/teams/${team.id}/settings`}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <Settings aria-hidden="true" />
-            Team settings
-          </Link>
-          <Link href="/teams/new" className={buttonVariants()}>
-            <Plus aria-hidden="true" />
-            New team
-          </Link>
-        </div>
-      </section>
+      </div>
+      <Link
+        href={`/teams/${teamId}/settings#invite`}
+        className={buttonVariants({ variant: "outline", size: "sm" })}
+      >
+        <UserPlus aria-hidden="true" />
+        Invite members
+      </Link>
+    </section>
+  );
+}
 
-      <div className="grid gap-5 md:grid-cols-3">
-        <Card className="md:col-span-2">
-          <CardHeader className="border-b">
-            <CardTitle>Team workspace</CardTitle>
-            <CardDescription>
-              Projects and tasks for {team.name} will appear here.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg border border-dashed border-border bg-muted/40 px-6 py-10 text-center">
-              <h2 className="text-base font-semibold text-foreground">
-                Workspace coming soon
-              </h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-foreground-secondary">
-                This team is set up and ready. Projects, tasks, and comments
-                are the next part of TeamFlow.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle>Details</CardTitle>
-            <CardDescription>Your membership in this team.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-4 text-sm">
-              <div>
-                <dt className="font-medium text-foreground-secondary">
-                  Your role
-                </dt>
-                <dd className="mt-1">
-                  <TeamRoleBadge role={team.role} />
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-foreground-secondary">
-                  Created
-                </dt>
-                <dd className="mt-1 text-foreground">
-                  {DATE_FORMATTER.format(new Date(team.createdAt))}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-foreground-secondary">
-                  Joined
-                </dt>
-                <dd className="mt-1 text-foreground">
-                  {DATE_FORMATTER.format(new Date(team.joinedAt))}
-                </dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
+function MembersLoadError({ message }: { message: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-6">
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden="true" />
+        <AlertTitle>Couldn&apos;t load members</AlertTitle>
+        <AlertDescription>{message}</AlertDescription>
+      </Alert>
+      <div className="mt-4">
+        <RetryButton />
       </div>
     </div>
   );
 }
 
-function TeamError({ message }: { message: string }) {
+function TeamMembersErrorPage({
+  teamId,
+  message,
+}: {
+  teamId: string;
+  message: string;
+}) {
   return (
-    <div className="max-w-3xl space-y-6">
-      <section>
-        <p className="text-sm font-medium text-primary">Team</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-          We couldn&apos;t open this team
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-foreground-secondary">
-          The team may still be available. Try loading it again.
-        </p>
-      </section>
+    <PageBody size="narrow">
+      <div className="max-w-3xl space-y-6">
+        <section>
+          <p className="text-body-tight text-foreground-secondary">
+            Team Members
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.4px] text-foreground">
+            We couldn&apos;t load this team
+          </h1>
+          <p className="mt-2 text-sm leading-5 text-foreground-secondary">
+            The team may still be available. Try loading it again.
+          </p>
+        </section>
 
-      <Card>
-        <CardContent className="space-y-4">
+        <div className="rounded-xl border border-border bg-card p-6">
           <Alert variant="destructive">
             <AlertCircle aria-hidden="true" />
-            <AlertTitle>Couldn&apos;t load team</AlertTitle>
+            <AlertTitle>Couldn&apos;t load team members</AlertTitle>
             <AlertDescription>{message}</AlertDescription>
           </Alert>
-          <div className="flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-3">
             <RetryButton />
             <Link
               href="/teams"
@@ -182,30 +280,12 @@ function TeamError({ message }: { message: string }) {
               Back to teams
             </Link>
           </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
+        </div>
 
-function TeamSkeleton() {
-  return (
-    <div aria-hidden="true" className="space-y-8">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-3">
-          <div className="h-4 w-14 animate-pulse rounded bg-border" />
-          <div className="h-9 w-64 max-w-full animate-pulse rounded-lg bg-border" />
-          <div className="h-4 w-80 max-w-full animate-pulse rounded bg-border" />
-        </div>
-        <div className="flex gap-3">
-          <div className="h-10 w-24 animate-pulse rounded-md bg-border" />
-          <div className="h-10 w-28 animate-pulse rounded-md bg-border" />
-        </div>
+        <p className="text-xs leading-5 text-foreground-secondary">
+          Team ID: <span className="font-mono">{teamId}</span>
+        </p>
       </div>
-      <div className="grid gap-5 md:grid-cols-3">
-        <div className="h-72 animate-pulse rounded-lg border border-border bg-card md:col-span-2" />
-        <div className="h-72 animate-pulse rounded-lg border border-border bg-card" />
-      </div>
-    </div>
+    </PageBody>
   );
 }

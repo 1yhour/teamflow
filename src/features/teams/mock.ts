@@ -2,6 +2,9 @@ import type {
   MyTeamsMockState,
   MyTeamsResult,
   TeamCardSummary,
+  TeamDetail,
+  TeamMemberSummary,
+  TeamMembersMockState,
 } from "./types";
 
 /**
@@ -95,4 +98,139 @@ export function buildMyTeamsMockResult(
   const activeTeamId = teams[0]?.id ?? null;
 
   return { teams, activeTeamId, error: null };
+}
+
+/** Dev-only Team Members fixtures, reachable with `?mock=` in development. */
+export const TEAM_MEMBERS_MOCK_STATES = [
+  "owner",
+  "member",
+  "loading",
+  "error",
+  "solo",
+  "long-name",
+] as const satisfies readonly TeamMembersMockState[];
+
+export function isTeamMembersMockState(
+  value: string | undefined,
+): value is TeamMembersMockState {
+  return (TEAM_MEMBERS_MOCK_STATES as readonly string[]).includes(value ?? "");
+}
+
+export interface TeamMembersMockData {
+  team: TeamDetail;
+  members: TeamMemberSummary[];
+  viewerId: string;
+}
+
+function createMockTeam(
+  overrides: Partial<TeamDetail> = {},
+): TeamDetail {
+  return {
+    id: "mock-team-cs401",
+    name: "CS 401 Capstone",
+    description: "Fall 2026 · Senior Design",
+    role: "owner",
+    createdAt: daysAgo(120),
+    joinedAt: daysAgo(96),
+    memberCount: 5,
+    ...overrides,
+  };
+}
+
+const MOCK_MEMBERS: TeamMemberSummary[] = [
+  {
+    userId: "mock-user-avery",
+    displayName: "Avery Chen",
+    email: "avery.chen@university.edu",
+    avatarUrl: null,
+    role: "owner",
+    joinedAt: daysAgo(96),
+  },
+  {
+    userId: "mock-user-jordan",
+    displayName: "Jordan Patel",
+    email: "jordan.patel@university.edu",
+    avatarUrl: null,
+    role: "member",
+    joinedAt: daysAgo(90),
+  },
+  {
+    userId: "mock-user-sofia",
+    displayName: "Sofia Martinez",
+    email: "sofia.martinez@university.edu",
+    avatarUrl: null,
+    role: "member",
+    joinedAt: daysAgo(88),
+  },
+  {
+    userId: "mock-user-liam",
+    displayName: "Liam O'Connor",
+    email: "liam.oconnor@university.edu",
+    avatarUrl: null,
+    role: "member",
+    joinedAt: daysAgo(74),
+  },
+  {
+    userId: "mock-user-priya",
+    displayName: "Priya Nair",
+    email: "priya.nair@university.edu",
+    avatarUrl: null,
+    role: "member",
+    joinedAt: daysAgo(61),
+  },
+];
+
+export function createTeamMembersMock(
+  state: Exclude<TeamMembersMockState, "loading" | "error">,
+): TeamMembersMockData {
+  if (state === "solo") {
+    return {
+      team: createMockTeam({ memberCount: 1 }),
+      members: [MOCK_MEMBERS[0]],
+      viewerId: MOCK_MEMBERS[0].userId,
+    };
+  }
+
+  if (state === "long-name") {
+    return {
+      team: createMockTeam({
+        name: "Introduction to Human-Computer Interaction Capstone Research Laboratory",
+        description:
+          "A cross-disciplinary capstone team building a campus-wide accessibility study platform with a longitudinal participant survey and interview archive.",
+        memberCount: 6,
+      }),
+      members: [
+        {
+          ...MOCK_MEMBERS[0],
+          displayName:
+            "Alexandria Catherine Montgomery-Worthington the Third",
+          email: "alexandria.montgomery-worthington@architecture.university.edu",
+        },
+        ...MOCK_MEMBERS.slice(1),
+        {
+          userId: "mock-user-noah",
+          displayName: "Noah Kim",
+          email: "noah.kim@university.edu",
+          avatarUrl: null,
+          role: "member",
+          joinedAt: daysAgo(40),
+        },
+      ],
+      viewerId: MOCK_MEMBERS[0].userId,
+    };
+  }
+
+  if (state === "member") {
+    return {
+      team: createMockTeam({ role: "member" }),
+      members: MOCK_MEMBERS,
+      viewerId: MOCK_MEMBERS[1].userId,
+    };
+  }
+
+  return {
+    team: createMockTeam(),
+    members: MOCK_MEMBERS,
+    viewerId: MOCK_MEMBERS[0].userId,
+  };
 }

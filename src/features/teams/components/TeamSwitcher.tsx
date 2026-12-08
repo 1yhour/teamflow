@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useRef } from "react";
 import {
   AlertCircle,
   Check,
@@ -10,7 +11,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { TeamAvatar } from "@/components/shared/TeamAvatar";
+import { TeamAvatar, getTeamInitials } from "@/components/shared/TeamAvatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { TeamSummary } from "../types";
+import { useCreateTeamDialog } from "./CreateTeamDialogProvider";
 
 interface TeamSwitcherProps {
   teams: TeamSummary[];
@@ -39,6 +41,8 @@ export function TeamSwitcher({
 }: TeamSwitcherProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { openCreateTeam } = useCreateTeamDialog();
+  const switcherTriggerRef = useRef<HTMLButtonElement>(null);
 
   // The URL is the source of truth on team routes, so a direct link, refresh,
   // or back/forward navigation all stay in sync without global state.
@@ -69,9 +73,7 @@ export function TeamSwitcher({
     : teams.length === 0
       ? "Create or join a team"
       : currentTeam
-        ? currentTeam.role === "owner"
-          ? "Owner"
-          : "Member"
+        ? `${currentTeam.memberCount} member${currentTeam.memberCount === 1 ? "" : "s"}`
         : "Choose a workspace";
 
   function navigate(href: string) {
@@ -82,15 +84,16 @@ export function TeamSwitcher({
     <DropdownMenu>
       {variant === "sidebar" ? (
         <DropdownMenuTrigger
-          aria-label={`Switch team. Current: ${currentLabel}`}
+          ref={switcherTriggerRef}
+          aria-label={`Switch team. Current: ${getTeamInitials(currentTeam?.name ?? "TeamFlow")} ${currentLabel}, ${secondaryLabel}`}
           title={`Switch team (${currentLabel})`}
           className="flex w-full items-center gap-3 rounded-lg border border-border bg-background p-2 text-left transition hover:border-border-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <TeamAvatar name={currentTeam?.name ?? "TeamFlow"} />
+          <TeamAvatar name={currentTeam?.name ?? "TeamFlow"} />{" "}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-foreground">
               {currentLabel}
-            </span>
+            </span>{" "}
             <span className="block truncate text-xs font-medium text-foreground-secondary">
               {secondaryLabel}
             </span>
@@ -102,6 +105,7 @@ export function TeamSwitcher({
         </DropdownMenuTrigger>
       ) : (
         <DropdownMenuTrigger
+          ref={switcherTriggerRef}
           aria-label={`Switch team. Current: ${currentLabel}`}
           title={`Switch team (${currentLabel})`}
           className={cn(
@@ -182,7 +186,7 @@ export function TeamSwitcher({
           {isTeamsIndex ? <Check aria-hidden="true" className="ml-auto" /> : null}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => navigate("/teams/new")}
+          onClick={() => openCreateTeam(switcherTriggerRef.current)}
           className="gap-2"
         >
           <Plus aria-hidden="true" />

@@ -19,7 +19,6 @@ import { PageBody } from "@/features/navigation/components/PageBody";
 import { InviteLink } from "@/features/teams/components/InviteLink";
 import { ResetInviteLinkButton } from "@/features/teams/components/ResetInviteLinkButton";
 import { RetryButton } from "@/features/teams/components/RetryButton";
-import { TeamMembersCard } from "@/features/teams/components/TeamMembersCard";
 import { getTeamForUser, getTeamInviteForOwner } from "@/features/teams/server";
 
 export const metadata: Metadata = {
@@ -74,34 +73,27 @@ async function TeamSettingsContent({
         </Link>
       </section>
 
-      {team.role === "owner" ? (
-        <OwnerInviteCard teamId={team.id} userId={user.id} />
-      ) : (
-        <Card>
-          <CardContent className="flex items-start gap-3 py-6">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-foreground-strong-secondary">
-              <LockKeyhole aria-hidden="true" className="size-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold text-foreground">
-                Owner access required
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-foreground-secondary">
-                Only the team owner can view or share the invite link.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <Suspense fallback={<TeamMembersSkeleton />}>
-        <TeamMembersCard
-          teamId={team.id}
-          teamName={team.name}
-          currentUserId={user.id}
-          isOwner={team.role === "owner"}
-        />
-      </Suspense>
+      <div id="invite" className="scroll-mt-24">
+        {team.role === "owner" ? (
+          <OwnerInviteCard teamId={team.id} userId={user.id} />
+        ) : (
+          <Card>
+            <CardContent className="flex items-start gap-3 py-6">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-foreground-strong-secondary">
+                <LockKeyhole aria-hidden="true" className="size-5" />
+              </span>
+              <div>
+                <h2 className="text-base font-semibold text-foreground">
+                  Owner access required
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+                  Only the team owner can view or share the invite link.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
@@ -237,32 +229,6 @@ function TeamSettingsSkeleton() {
         <div className="h-10 w-32 animate-pulse rounded-md bg-border" />
       </div>
       <div className="h-56 animate-pulse rounded-lg border border-border bg-card" />
-    </div>
-  );
-}
-
-function TeamMembersSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className="space-y-4 rounded-lg border border-border bg-card p-4"
-    >
-      <div className="space-y-2">
-        <div className="h-6 w-24 animate-pulse rounded bg-border" />
-        <div className="h-4 w-56 max-w-full animate-pulse rounded bg-border" />
-      </div>
-      <div className="space-y-4 border-t border-border pt-4">
-        {[0, 1, 2].map((row) => (
-          <div key={row} className="flex items-center gap-3">
-            <div className="size-10 animate-pulse rounded-full bg-border" />
-            <div className="flex-1 space-y-2">
-              <div className="h-4 w-40 max-w-full animate-pulse rounded bg-border" />
-              <div className="h-3 w-28 animate-pulse rounded bg-border" />
-            </div>
-            <div className="h-6 w-16 animate-pulse rounded-full bg-border" />
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

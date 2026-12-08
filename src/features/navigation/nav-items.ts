@@ -42,7 +42,7 @@ export interface WorkspaceNavItem {
   key: "teams" | "members" | "settings";
   label: string;
   icon: LucideIcon;
-  /** Static count. "My Teams" gets its count from real data instead. */
+  /** Static count. Both team counts come from real data instead. */
   count?: number;
 }
 
@@ -52,7 +52,6 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     key: "members",
     label: "Current team members",
     icon: Users,
-    count: 5,
   },
   { key: "settings", label: "Team settings", icon: Settings },
 ];

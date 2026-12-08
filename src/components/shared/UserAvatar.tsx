@@ -19,6 +19,8 @@ interface UserAvatarProps {
   variant?: UserAvatarVariant;
   /** Only used when `variant="soft"`. */
   tone?: UserAvatarTone;
+  /** Overrides the initials text weight/colour without touching the shell. */
+  initialsClassName?: string;
   className?: string;
 }
 
@@ -44,7 +46,7 @@ const AVATAR_TONES = [
   "bg-slate-600",
 ] as const;
 
-function getInitials(name: string): string {
+export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
 
   if (parts.length === 0) {
@@ -78,6 +80,7 @@ export function UserAvatar({
   size = 40,
   variant = "solid",
   tone = "neutral",
+  initialsClassName,
   className,
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -121,7 +124,10 @@ export function UserAvatar({
           onError={() => setFailedSrc(src ?? null)}
         />
       ) : (
-        <span aria-hidden="true" className="font-semibold leading-none">
+        <span
+          aria-hidden="true"
+          className={cn("font-semibold leading-none", initialsClassName)}
+        >
           {getInitials(label)}
         </span>
       )}

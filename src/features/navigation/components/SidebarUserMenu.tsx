@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 
-import { UserAvatar } from "@/components/shared/UserAvatar";
+import { UserAvatar, getInitials } from "@/components/shared/UserAvatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,7 +63,7 @@ export function SidebarUserMenu({
     <div className="space-y-1">
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`Account menu for ${name}`}
+          aria-label={`Account menu for ${avatarUrl ? "" : `${getInitials(name)} `}${name}, ${email}`}
           className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <UserAvatar
@@ -73,11 +73,11 @@ export function SidebarUserMenu({
             size={36}
             variant="soft"
             tone="primary"
-          />
+          />{" "}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-foreground">
               {name}
-            </span>
+            </span>{" "}
             <span className="block truncate text-xs font-medium text-foreground-secondary">
               {email}
             </span>

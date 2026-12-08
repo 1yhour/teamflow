@@ -12,6 +12,8 @@ export interface BreadcrumbItem {
 interface PageHeaderProps {
   breadcrumbs: BreadcrumbItem[];
   title: string;
+  /** Inline pill or metadata rendered to the right of the title. */
+  titleAccessory?: ReactNode;
   description?: string;
   /** Small inline text after the breadcrumbs, such as the dashboard date. */
   meta?: ReactNode;
@@ -22,6 +24,7 @@ interface PageHeaderProps {
 export function PageHeader({
   breadcrumbs,
   title,
+  titleAccessory,
   description,
   meta,
   actions,
@@ -86,9 +89,12 @@ export function PageHeader({
             ) : null}
           </div>
 
-          <h1 className="text-2xl font-semibold tracking-[-0.4px] text-foreground">
-            {title}
-          </h1>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="min-w-0 text-2xl font-semibold tracking-[-0.4px] break-words text-foreground">
+              {title}
+            </h1>
+            {titleAccessory}
+          </div>
 
           {description ? (
             <p className="text-sm leading-5 text-foreground-secondary">

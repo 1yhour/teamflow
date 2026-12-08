@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
 import { PageHeader } from "@/features/navigation/components/PageHeader";
+import { CreateTeamButton } from "@/features/teams/components/CreateTeamButton";
 import { MyTeamsSkeleton } from "@/features/teams/components/MyTeamsSkeleton";
 import {
   MyTeamsEmptyState,
@@ -16,7 +15,6 @@ import { TeamGrid } from "@/features/teams/components/TeamGrid";
 import { isMyTeamsMockState } from "@/features/teams/mock";
 import { getMyTeamsResult } from "@/features/teams/queries";
 import type { MyTeamsMockState } from "@/features/teams/types";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "My Teams",
@@ -30,16 +28,10 @@ export default function MyTeamsPage({ searchParams }: PageProps<"/teams">) {
         title="My Teams"
         description="Manage your teams and collaborate with classmates."
         actions={
-          <Link
-            href="/teams/new"
-            className={cn(
-              buttonVariants({ className: "h-9 rounded-lg px-4" }),
-              "[&_svg]:size-[18px]",
-            )}
-          >
+          <CreateTeamButton className="h-9 rounded-lg px-4 [&_svg]:size-[18px]">
             <Plus aria-hidden="true" />
             Create Team
-          </Link>
+          </CreateTeamButton>
         }
       />
 

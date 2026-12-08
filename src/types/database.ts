@@ -95,6 +95,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           display_name: string
+          email: string | null
           id: string
           updated_at: string
         }
@@ -103,6 +104,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name: string
+          email?: string | null
           id: string
           updated_at?: string
         }
@@ -110,6 +112,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string
+          email?: string | null
           id?: string
           updated_at?: string
         }
@@ -332,6 +335,11 @@ export type Database = {
       is_team_member: { Args: { _team_id: string }; Returns: boolean }
       is_team_owner: { Args: { _team_id: string }; Returns: boolean }
       join_team: { Args: { _code: string }; Returns: string }
+      leave_team: { Args: { _team_id: string }; Returns: undefined }
+      remove_team_member: {
+        Args: { _member_id: string; _team_id: string }
+        Returns: undefined
+      }
       reset_invite_code: { Args: { _team_id: string }; Returns: string }
       shares_team_with: { Args: { _user_id: string }; Returns: boolean }
       transfer_ownership: {
