@@ -11,7 +11,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { TeamAvatar } from "@/components/shared/TeamAvatar";
+import { TeamAvatar, getTeamInitials } from "@/components/shared/TeamAvatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -85,15 +85,15 @@ export function TeamSwitcher({
       {variant === "sidebar" ? (
         <DropdownMenuTrigger
           ref={switcherTriggerRef}
-          aria-label={`Switch team. Current: ${currentLabel}`}
+          aria-label={`Switch team. Current: ${getTeamInitials(currentTeam?.name ?? "TeamFlow")} ${currentLabel}, ${secondaryLabel}`}
           title={`Switch team (${currentLabel})`}
           className="flex w-full items-center gap-3 rounded-lg border border-border bg-background p-2 text-left transition hover:border-border-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <TeamAvatar name={currentTeam?.name ?? "TeamFlow"} />
+          <TeamAvatar name={currentTeam?.name ?? "TeamFlow"} />{" "}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-foreground">
               {currentLabel}
-            </span>
+            </span>{" "}
             <span className="block truncate text-xs font-medium text-foreground-secondary">
               {secondaryLabel}
             </span>

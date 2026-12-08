@@ -46,7 +46,7 @@ const AVATAR_TONES = [
   "bg-slate-600",
 ] as const;
 
-function getInitials(name: string): string {
+export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
 
   if (parts.length === 0) {
