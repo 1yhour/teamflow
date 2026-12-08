@@ -11,10 +11,21 @@ export async function SidebarNavSlot() {
   const user = await getCurrentUser();
 
   if (!user) {
-    return <SidebarNav teamCount={null} />;
+    return <SidebarNav teams={null} />;
   }
 
   const { teams, error } = await getUserTeamsResult(user.id);
 
-  return <SidebarNav teamCount={error ? null : teams.length} />;
+  return (
+    <SidebarNav
+      teams={
+        error
+          ? null
+          : teams.map((team) => ({
+              id: team.id,
+              memberCount: team.memberCount,
+            }))
+      }
+    />
+  );
 }

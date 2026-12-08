@@ -39,14 +39,25 @@ export function SidebarNavSkeleton() {
   );
 }
 
-interface SidebarNavProps {
-  /** Real team count from the shell query; null while loading or on error. */
-  teamCount?: number | null;
+interface SidebarTeamSummary {
+  id: string;
+  memberCount: number;
 }
 
-export function SidebarNav({ teamCount = null }: SidebarNavProps) {
+interface SidebarNavProps {
+  /**
+   * The caller's teams with real member counts. Null while loading, on error,
+   * or when signed out, so both counts disappear rather than showing a mock.
+   */
+  teams?: SidebarTeamSummary[] | null;
+}
+
+export function SidebarNav({ teams = null }: SidebarNavProps) {
   const pathname = usePathname();
   const activeTeamId = pathname.match(/^\/teams\/([^/]+)/)?.[1] ?? null;
+  const teamCount = teams?.length ?? null;
+  const activeMemberCount =
+    teams?.find((team) => team.id === activeTeamId)?.memberCount ?? null;
 
   const workspaceHrefs = {
     teams: "/teams",
@@ -69,6 +80,10 @@ export function SidebarNav({ teamCount = null }: SidebarNavProps) {
   function getWorkspaceCount(item: (typeof WORKSPACE_NAV_ITEMS)[number]) {
     if (item.key === "teams") {
       return teamCount ?? undefined;
+    }
+
+    if (item.key === "members") {
+      return activeMemberCount ?? undefined;
     }
 
     return item.count;
@@ -153,7 +168,14 @@ export function SidebarNav({ teamCount = null }: SidebarNavProps) {
                   <Icon aria-hidden="true" className="size-5 shrink-0" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   {count ? (
-                    <span className="text-xs font-medium text-foreground-secondary">
+                    <span
+                      className={cn(
+                        "text-xs font-medium",
+                        active
+                          ? "text-primary-strong"
+                          : "text-foreground-secondary",
+                      )}
+                    >
                       {count}
                     </span>
                   ) : null}

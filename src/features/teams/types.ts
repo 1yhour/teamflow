@@ -6,9 +6,14 @@ export interface TeamSummary {
   role: TeamRole;
   createdAt: string;
   joinedAt: string;
+  /** Includes the caller; used by the switcher and workspace sidebar. */
+  memberCount: number;
 }
 
-export type TeamDetail = TeamSummary;
+/** Team page data. The description is only loaded on the detail route. */
+export type TeamDetail = TeamSummary & {
+  description: string | null;
+};
 
 /**
  * Row shape for the My Teams grid. `projectCount` stays 0 until the projects
@@ -16,7 +21,6 @@ export type TeamDetail = TeamSummary;
  */
 export interface TeamCardSummary extends TeamSummary {
   description: string | null;
-  memberCount: number;
   /** TODO(projects): count projects for the team once that slice exists. */
   projectCount: number;
 }
@@ -58,10 +62,21 @@ export interface ResetInviteCodeResult {
 export interface TeamMemberSummary {
   userId: string;
   displayName: string;
+  /** Mirrored from auth.users; null for phone-only accounts. */
+  email: string | null;
   avatarUrl: string | null;
   role: TeamRole;
   joinedAt: string;
 }
+
+/** Dev-only fixtures for the Team Members page. */
+export type TeamMembersMockState =
+  | "owner"
+  | "member"
+  | "loading"
+  | "error"
+  | "solo"
+  | "long-name";
 
 export interface TeamMembersResult {
   members: TeamMemberSummary[];

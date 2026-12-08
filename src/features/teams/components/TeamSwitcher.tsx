@@ -73,9 +73,7 @@ export function TeamSwitcher({
     : teams.length === 0
       ? "Create or join a team"
       : currentTeam
-        ? currentTeam.role === "owner"
-          ? "Owner"
-          : "Member"
+        ? `${currentTeam.memberCount} member${currentTeam.memberCount === 1 ? "" : "s"}`
         : "Choose a workspace";
 
   function navigate(href: string) {

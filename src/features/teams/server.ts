@@ -20,7 +20,9 @@ interface TeamMembershipRow {
   teams: {
     id: string;
     name: string;
+    description: string | null;
     created_at: string;
+    members: { count: number }[] | null;
   } | null;
 }
 
@@ -30,6 +32,7 @@ interface TeamMemberRow {
   joined_at: string;
   profiles: {
     display_name: string;
+    email: string | null;
     avatar_url: string | null;
   } | null;
 }
@@ -62,7 +65,9 @@ export const getUserTeamsResult = cache(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("team_members")
-      .select("role, joined_at, teams!inner(id, name, created_at)")
+      .select(
+        "role, joined_at, teams!inner(id, name, description, created_at, members:team_members(count))",
+      )
       .eq("user_id", userId)
       .order("joined_at", { ascending: false });
 
@@ -88,6 +93,7 @@ export const getUserTeamsResult = cache(
             role: row.role,
             createdAt: row.teams.created_at,
             joinedAt: row.joined_at,
+            memberCount: row.teams.members?.[0]?.count ?? 0,
           },
         ];
       },
@@ -128,7 +134,9 @@ export async function getTeamForUser(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("team_members")
-    .select("role, joined_at, teams!inner(id, name, created_at)")
+    .select(
+      "role, joined_at, teams!inner(id, name, description, created_at, members:team_members(count))",
+    )
     .eq("team_id", teamId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -160,9 +168,11 @@ export async function getTeamForUser(
     team: {
       id: row.teams.id,
       name: row.teams.name,
+      description: row.teams.description,
       role: row.role,
       createdAt: row.teams.created_at,
       joinedAt: row.joined_at,
+      memberCount: row.teams.members?.[0]?.count ?? 0,
     },
     error: null,
   };
@@ -249,7 +259,9 @@ export async function getTeamMembers(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("team_members")
-    .select("user_id, role, joined_at, profiles!inner(display_name, avatar_url)")
+    .select(
+      "user_id, role, joined_at, profiles!inner(display_name, email, avatar_url)",
+    )
     .eq("team_id", teamId);
 
   if (error) {
@@ -281,6 +293,7 @@ export async function getTeamMembers(
       {
         userId: row.user_id,
         displayName: row.profiles.display_name,
+        email: row.profiles.email,
         avatarUrl: avatarPath ? (signedAvatarUrls.get(avatarPath) ?? null) : null,
         role: row.role,
         joinedAt: row.joined_at,
