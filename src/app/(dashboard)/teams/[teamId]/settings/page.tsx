@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AlertCircle, ArrowLeft, LockKeyhole } from "lucide-react";
+import { AlertCircle, ArrowLeft, LockKeyhole, UserPlus } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -16,10 +15,10 @@ import {
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
-import { InviteLink } from "@/features/teams/components/InviteLink";
-import { ResetInviteLinkButton } from "@/features/teams/components/ResetInviteLinkButton";
+import { InviteMembersButton } from "@/features/teams/components/InviteMembersButton";
+import { InviteMembersDialogProvider } from "@/features/teams/components/InviteMembersDialogProvider";
 import { RetryButton } from "@/features/teams/components/RetryButton";
-import { getTeamForUser, getTeamInviteForOwner } from "@/features/teams/server";
+import { getTeamForUser } from "@/features/teams/server";
 
 export const metadata: Metadata = {
   title: "Team settings",
@@ -75,7 +74,25 @@ async function TeamSettingsContent({
 
       <div id="invite" className="scroll-mt-24">
         {team.role === "owner" ? (
-          <OwnerInviteCard teamId={team.id} userId={user.id} />
+          <InviteMembersDialogProvider teamId={team.id} teamName={team.name}>
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle>Invite link</CardTitle>
+                <CardDescription>
+                  Share this link with people you want to join your team.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm leading-6 text-foreground-secondary">
+                  Anyone with the link can join {team.name} as a Member.
+                </p>
+                <InviteMembersButton className="h-9 shrink-0">
+                  <UserPlus aria-hidden="true" className="size-[18px]" />
+                  Invite Members
+                </InviteMembersButton>
+              </CardContent>
+            </Card>
+          </InviteMembersDialogProvider>
         ) : (
           <Card>
             <CardContent className="flex items-start gap-3 py-6">
@@ -95,65 +112,6 @@ async function TeamSettingsContent({
         )}
       </div>
     </div>
-  );
-}
-
-async function OwnerInviteCard({
-  teamId,
-  userId,
-}: {
-  teamId: string;
-  userId: string;
-}) {
-  const invite = await getTeamInviteForOwner(teamId, userId);
-
-  if (invite.error || !invite.inviteCode) {
-    return (
-      <Card>
-        <CardContent className="space-y-4">
-          <Alert variant="destructive">
-            <AlertCircle aria-hidden="true" />
-            <AlertTitle>Couldn&apos;t load invite link</AlertTitle>
-            <AlertDescription>
-              {invite.error ??
-                "We couldn't find the invite link for this team."}
-            </AlertDescription>
-          </Alert>
-          <RetryButton />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const requestHeaders = await headers();
-  const origin = getRequestOrigin(requestHeaders);
-  const inviteUrl = `${origin}/join/${invite.inviteCode}`;
-
-  return (
-    <Card>
-      <CardHeader className="border-b">
-        <CardTitle>Invite link</CardTitle>
-        <CardDescription>
-          Share this link with people you want to join your team.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <InviteLink url={inviteUrl} />
-        <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-sm font-medium text-foreground">
-              Reset invite link
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-foreground-secondary">
-              Generate a new link and immediately invalidate the current one.
-            </p>
-          </div>
-          <div className="sm:shrink-0">
-            <ResetInviteLinkButton teamId={teamId} />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -196,25 +154,6 @@ function TeamSettingsError({
       </Card>
     </div>
   );
-}
-
-function getRequestOrigin(requestHeaders: {
-  get(name: string): string | null;
-}): string {
-  const forwardedHost = requestHeaders.get("x-forwarded-host");
-  const host =
-    forwardedHost?.split(",")[0]?.trim() ||
-    requestHeaders.get("host") ||
-    "localhost:3000";
-  const forwardedProtocol = requestHeaders
-    .get("x-forwarded-proto")
-    ?.split(",")[0]
-    ?.trim();
-  const protocol =
-    forwardedProtocol ||
-    (process.env.NODE_ENV === "production" ? "https" : "http");
-
-  return `${protocol}://${host}`;
 }
 
 function TeamSettingsSkeleton() {

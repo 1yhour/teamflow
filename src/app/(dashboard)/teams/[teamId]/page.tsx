@@ -10,16 +10,20 @@ import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
 import { PageHeader } from "@/features/navigation/components/PageHeader";
+import { InviteMembersButton } from "@/features/teams/components/InviteMembersButton";
+import { InviteMembersDialogProvider } from "@/features/teams/components/InviteMembersDialogProvider";
 import { RetryButton } from "@/features/teams/components/RetryButton";
 import { TeamMembersCallout } from "@/features/teams/components/TeamMembersCallout";
 import { TeamMembersSkeleton } from "@/features/teams/components/TeamMembersSkeleton";
 import { TeamMembersTable } from "@/features/teams/components/TeamMembersTable";
 import {
   createTeamMembersMock,
+  isInviteMembersMockState,
   isTeamMembersMockState,
 } from "@/features/teams/mock";
 import { getTeamForUser, getTeamMembers } from "@/features/teams/server";
 import type {
+  InviteMembersMockState,
   TeamDetail,
   TeamMemberSummary,
 } from "@/features/teams/types";
@@ -52,6 +56,15 @@ async function TeamMembersContent({
       : typeof search.mock === "string"
         ? search.mock
         : undefined;
+  const inviteMockState =
+    process.env.NODE_ENV === "production"
+      ? undefined
+      : typeof search.mockInvite === "string"
+        ? search.mockInvite
+        : undefined;
+  const inviteMock = isInviteMembersMockState(inviteMockState)
+    ? inviteMockState
+    : undefined;
 
   if (isTeamMembersMockState(mockState)) {
     if (mockState === "loading") {
@@ -76,6 +89,7 @@ async function TeamMembersContent({
         team={{ ...mock.team, id: teamId }}
         members={mock.members}
         currentUserId={mock.viewerId}
+        inviteMock={inviteMock}
       />
     );
   }
@@ -99,6 +113,7 @@ async function TeamMembersContent({
       members={membersResult.members}
       currentUserId={user.id}
       membersError={membersResult.error}
+      inviteMock={inviteMock}
     />
   );
 }
@@ -108,11 +123,13 @@ function TeamMembersView({
   members,
   currentUserId,
   membersError = null,
+  inviteMock,
 }: {
   team: TeamDetail;
   members: TeamMemberSummary[];
   currentUserId: string;
   membersError?: string | null;
+  inviteMock?: InviteMembersMockState;
 }) {
   const isOwner = team.role === "owner";
   const memberCount = membersError ? team.memberCount : members.length;
@@ -122,7 +139,11 @@ function TeamMembersView({
     : "Manage team roles and invitations.";
 
   return (
-    <>
+    <InviteMembersDialogProvider
+      teamId={team.id}
+      teamName={team.name}
+      mock={inviteMock}
+    >
       <PageHeader
         breadcrumbs={[
           { label: team.name, href: `/teams/${team.id}` },
@@ -151,13 +172,10 @@ function TeamMembersView({
                 <Settings aria-hidden="true" className="size-[18px]" />
                 Team settings
               </Link>
-              <Link
-                href={`/teams/${team.id}/settings#invite`}
-                className={cn(buttonVariants(), "h-9")}
-              >
+              <InviteMembersButton className="h-9">
                 <UserPlus aria-hidden="true" className="size-[18px]" />
                 Invite Members
-              </Link>
+              </InviteMembersButton>
             </>
           ) : undefined
         }
@@ -168,7 +186,7 @@ function TeamMembersView({
           <TeamMembersCallout role={team.role} />
 
           {isOwner && !membersError && members.length === 1 ? (
-            <SoloOwnerHint teamId={team.id} teamName={team.name} />
+            <SoloOwnerHint teamName={team.name} />
           ) : null}
 
           {membersError ? (
@@ -184,17 +202,11 @@ function TeamMembersView({
           )}
         </div>
       </PageBody>
-    </>
+    </InviteMembersDialogProvider>
   );
 }
 
-function SoloOwnerHint({
-  teamId,
-  teamName,
-}: {
-  teamId: string;
-  teamName: string;
-}) {
+function SoloOwnerHint({ teamName }: { teamName: string }) {
   return (
     <section
       aria-labelledby="solo-owner-heading"
@@ -217,13 +229,10 @@ function SoloOwnerHint({
           </p>
         </div>
       </div>
-      <Link
-        href={`/teams/${teamId}/settings#invite`}
-        className={buttonVariants({ variant: "outline", size: "sm" })}
-      >
+      <InviteMembersButton variant="outline" size="sm">
         <UserPlus aria-hidden="true" />
         Invite members
-      </Link>
+      </InviteMembersButton>
     </section>
   );
 }

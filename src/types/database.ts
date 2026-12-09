@@ -332,6 +332,11 @@ export type Database = {
       }
     }
     Functions: {
+      generate_invite_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_invite_code: { Args: { _team_id: string }; Returns: string }
       is_team_member: { Args: { _team_id: string }; Returns: boolean }
       is_team_owner: { Args: { _team_id: string }; Returns: boolean }
       join_team: { Args: { _code: string }; Returns: string }
