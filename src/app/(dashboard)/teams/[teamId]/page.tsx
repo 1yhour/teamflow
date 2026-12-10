@@ -12,6 +12,7 @@ import { PageBody } from "@/features/navigation/components/PageBody";
 import { PageHeader } from "@/features/navigation/components/PageHeader";
 import { InviteMembersButton } from "@/features/teams/components/InviteMembersButton";
 import { InviteMembersDialogProvider } from "@/features/teams/components/InviteMembersDialogProvider";
+import { MembersLoadError } from "@/features/teams/components/MembersLoadError";
 import { RetryButton } from "@/features/teams/components/RetryButton";
 import { TeamMembersCallout } from "@/features/teams/components/TeamMembersCallout";
 import { TeamMembersSkeleton } from "@/features/teams/components/TeamMembersSkeleton";
@@ -135,8 +136,8 @@ function TeamMembersView({
   const memberCount = membersError ? team.memberCount : members.length;
   const countLabel = `${memberCount} member${memberCount === 1 ? "" : "s"}`;
   const description = team.description
-    ? `${team.description} · Manage team roles and invitations.`
-    : "Manage team roles and invitations.";
+    ? `${team.description} · See who is on the team.`
+    : "See who is on the team.";
 
   return (
     <InviteMembersDialogProvider
@@ -198,6 +199,7 @@ function TeamMembersView({
               members={members}
               currentUserId={currentUserId}
               viewerRole={team.role}
+              actionMode="leave"
             />
           )}
         </div>
@@ -234,21 +236,6 @@ function SoloOwnerHint({ teamName }: { teamName: string }) {
         Invite members
       </InviteMembersButton>
     </section>
-  );
-}
-
-function MembersLoadError({ message }: { message: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-6">
-      <Alert variant="destructive">
-        <AlertCircle aria-hidden="true" />
-        <AlertTitle>Couldn&apos;t load members</AlertTitle>
-        <AlertDescription>{message}</AlertDescription>
-      </Alert>
-      <div className="mt-4">
-        <RetryButton />
-      </div>
-    </div>
   );
 }
 

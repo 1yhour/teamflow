@@ -332,6 +332,14 @@ export type Database = {
       }
     }
     Functions: {
+      change_team_member_role: {
+        Args: {
+          _member_id: string
+          _role: Database["public"]["Enums"]["team_role"]
+          _team_id: string
+        }
+        Returns: undefined
+      }
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string

@@ -2,12 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import {
-  Crown,
-  LogOut,
-  MoreHorizontal,
-  UserMinus,
-} from "lucide-react";
+import { Crown, LogOut, MoreHorizontal, UserMinus } from "lucide-react";
 
 import {
   AlertDialog,
@@ -26,7 +21,12 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
@@ -40,13 +40,15 @@ import {
 import { cn } from "@/lib/utils";
 
 import {
+  changeTeamMemberRole,
   leaveTeam,
   removeTeamMember,
-  transferTeamOwnership,
 } from "../actions";
 import type { TeamMemberSummary, TeamRole } from "../types";
 
-type DialogKind = "transfer" | "remove" | "leave";
+type ActionMode = "manage" | "leave";
+type DialogKind = "remove" | "leave" | "demote";
+type PendingAction = "role" | "remove" | "leave";
 
 interface TeamMemberActionsProps {
   teamId: string;
@@ -54,11 +56,19 @@ interface TeamMemberActionsProps {
   member: Pick<TeamMemberSummary, "userId" | "displayName" | "role">;
   isSelf: boolean;
   viewerRole: TeamRole;
+  /** Number of owners in the team, used to keep the last-owner action visible but disabled. */
+  ownerCount: number;
+  /**
+   * `manage` is the owner-only roster on team settings. `leave` is the
+   * self-service action shown on the team page. The database enforces both.
+   */
+  mode?: ActionMode;
 }
 
 /**
  * Row actions are a convenience layer only. The database RPCs re-check the
- * caller's role, so hiding an item here is never the security boundary.
+ * caller's role, the target membership, and the last-owner rule, so hiding an
+ * item here is never the security boundary.
  */
 export function TeamMemberActions({
   teamId,
@@ -66,17 +76,27 @@ export function TeamMemberActions({
   member,
   isSelf,
   viewerRole,
+  ownerCount,
+  mode = "leave",
 }: TeamMemberActionsProps) {
   const router = useRouter();
   const { toast } = useToast();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [dialog, setDialog] = useState<DialogKind | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(
+    null,
+  );
   const [isPending, startTransition] = useTransition();
 
-  const canManage =
-    viewerRole === "owner" && !isSelf && member.role === "member";
-  const canLeave = isSelf;
-  const leaveDisabled = isSelf && viewerRole === "owner";
+  const canManage = mode === "manage" && viewerRole === "owner";
+  const canLeave = mode === "leave" && isSelf;
+  const isLastOwner = member.role === "owner" && ownerCount <= 1;
+  // Owners may leave once another Owner remains; the database enforces it.
+  const leaveDisabled = canLeave && isLastOwner;
+  const canRemove =
+    canManage &&
+    !isSelf &&
+    (member.role === "member" || ownerCount > 1);
 
   if (!canManage && !canLeave) {
     return null;
@@ -98,13 +118,35 @@ export function TeamMemberActions({
     }
   }
 
-  function handleTransfer() {
+  function handleRoleChange(nextRole: string) {
+    if (nextRole !== "owner" && nextRole !== "member") {
+      return;
+    }
+
+    if (nextRole === member.role) {
+      return;
+    }
+
+    // Demoting yourself is the only role change that needs confirmation:
+    // it immediately removes your Owner access.
+    if (isSelf && member.role === "owner" && nextRole === "member") {
+      setDialog("demote");
+      return;
+    }
+
+    setPendingAction("role");
+
     startTransition(async () => {
-      const result = await transferTeamOwnership(teamId, member.userId);
+      const result = await changeTeamMemberRole(
+        teamId,
+        member.userId,
+        nextRole,
+      );
 
       if (result.error) {
+        setPendingAction(null);
         toast({
-          title: "Couldn't transfer ownership",
+          title: "Couldn't change role",
           description: result.error,
           variant: "error",
         });
@@ -112,19 +154,54 @@ export function TeamMemberActions({
       }
 
       toast({
-        title: "Ownership transferred",
-        description: `${member.displayName} is now the owner of ${teamName}.`,
+        title: "Role updated",
+        description: `${member.displayName} is now ${
+          nextRole === "owner" ? "an Owner" : "a Member"
+        } of ${teamName}.`,
       });
+      setPendingAction(null);
+      router.refresh();
+    });
+  }
+
+  function handleDemote() {
+    setPendingAction("role");
+
+    startTransition(async () => {
+      const result = await changeTeamMemberRole(
+        teamId,
+        member.userId,
+        "member",
+      );
+
+      if (result.error) {
+        setPendingAction(null);
+        toast({
+          title: "Couldn't change role",
+          description: result.error,
+          variant: "error",
+        });
+        return;
+      }
+
+      toast({
+        title: "You're now a Member",
+        description: `You no longer have Owner permissions in ${teamName}.`,
+      });
+      setPendingAction(null);
       closeDialog();
       router.refresh();
     });
   }
 
   function handleRemove() {
+    setPendingAction("remove");
+
     startTransition(async () => {
       const result = await removeTeamMember(teamId, member.userId);
 
       if (result.error) {
+        setPendingAction(null);
         toast({
           title: "Couldn't remove member",
           description: result.error,
@@ -137,16 +214,20 @@ export function TeamMemberActions({
         title: "Member removed",
         description: `${member.displayName} no longer has access to ${teamName}.`,
       });
+      setPendingAction(null);
       closeDialog();
       router.refresh();
     });
   }
 
   function handleLeave() {
+    setPendingAction("leave");
+
     startTransition(async () => {
       const result = await leaveTeam(teamId);
 
       if (result.error) {
+        setPendingAction(null);
         toast({
           title: "Couldn't leave team",
           description: result.error,
@@ -159,6 +240,7 @@ export function TeamMemberActions({
         title: `You left ${teamName}`,
         description: "Pick another team to continue.",
       });
+      setPendingAction(null);
       closeDialog();
       router.push("/teams");
       router.refresh();
@@ -166,9 +248,9 @@ export function TeamMemberActions({
   }
 
   const pendingLabel =
-    dialog === "transfer"
-      ? "Transferring…"
-      : dialog === "remove"
+    pendingAction === "role"
+      ? "Updating…"
+      : pendingAction === "remove"
         ? "Removing…"
         : "Leaving…";
 
@@ -190,28 +272,53 @@ export function TeamMemberActions({
           {canManage ? (
             <>
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Manage member</DropdownMenuLabel>
-                <DropdownMenuItem
-                  onClick={() => setDialog("transfer")}
-                  disabled={isPending}
-                  className="gap-2"
-                >
-                  <Crown aria-hidden="true" />
-                  Make Owner
-                </DropdownMenuItem>
+                <DropdownMenuLabel>
+                  {isSelf ? "Your membership" : "Manage member"}
+                </DropdownMenuLabel>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger
+                    disabled={isPending}
+                    className="gap-2"
+                  >
+                    <Crown aria-hidden="true" />
+                    Change role
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="w-40">
+                    <DropdownMenuRadioGroup
+                      value={member.role}
+                      onValueChange={handleRoleChange}
+                    >
+                      <DropdownMenuRadioItem
+                        value="owner"
+                        disabled={isPending}
+                      >
+                        Owner
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem
+                        value="member"
+                        disabled={isPending || isLastOwner}
+                      >
+                        Member{isLastOwner ? " (last owner)" : ""}
+                      </DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
               </DropdownMenuGroup>
 
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => setDialog("remove")}
-                disabled={isPending}
-                className="gap-2"
-              >
-                <UserMinus aria-hidden="true" />
-                Remove from team
-              </DropdownMenuItem>
+              {canRemove ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => setDialog("remove")}
+                    disabled={isPending}
+                    className="gap-2"
+                  >
+                    <UserMinus aria-hidden="true" />
+                    Remove from team
+                  </DropdownMenuItem>
+                </>
+              ) : null}
             </>
           ) : (
             <DropdownMenuGroup>
@@ -233,7 +340,7 @@ export function TeamMemberActions({
                       }
                     />
                     <TooltipContent side="left">
-                      Transfer ownership first
+                      Promote another owner first
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -252,61 +359,59 @@ export function TeamMemberActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {canManage ? (
-        <>
-          <AlertDialog
-            open={dialog === "transfer"}
-            onOpenChange={handleDialogOpenChange}
-          >
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  Make {member.displayName} the Owner?
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  You will become a Member and lose Owner permissions.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  disabled={isPending}
-                  onClick={handleTransfer}
-                >
-                  {isPending ? <Spinner className="size-4" /> : null}
-                  {isPending ? pendingLabel : "Make Owner"}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+      {canRemove ? (
+        <AlertDialog
+          open={dialog === "remove"}
+          onOpenChange={handleDialogOpenChange}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Remove {member.displayName} from {teamName}?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {member.role === "owner"
+                  ? "They will lose Owner access. Another Owner will remain."
+                  : "They will lose access to its projects and tasks."}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={isPending}
+                onClick={handleRemove}
+              >
+                {isPending ? <Spinner className="size-4" /> : null}
+                {isPending ? pendingLabel : "Remove from team"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
 
-          <AlertDialog
-            open={dialog === "remove"}
-            onOpenChange={handleDialogOpenChange}
-          >
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  Remove {member.displayName} from {teamName}?
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  They will lose access to its projects and tasks.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  variant="destructive"
-                  disabled={isPending}
-                  onClick={handleRemove}
-                >
-                  {isPending ? <Spinner className="size-4" /> : null}
-                  {isPending ? pendingLabel : "Remove from team"}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </>
+      {canManage && isSelf && member.role === "owner" ? (
+        <AlertDialog
+          open={dialog === "demote"}
+          onOpenChange={handleDialogOpenChange}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Step down as Owner?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You will become a Member of {teamName} and lose Owner
+                permissions. Another Owner will remain.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+              <AlertDialogAction disabled={isPending} onClick={handleDemote}>
+                {isPending ? <Spinner className="size-4" /> : null}
+                {isPending ? pendingLabel : "Become a Member"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       ) : null}
 
       {canLeave ? (

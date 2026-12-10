@@ -13,6 +13,7 @@ import type {
   InviteMembersLinkResult,
   ResetInviteCodeResult,
   TeamMemberActionResult,
+  TeamRole,
 } from "./types";
 import {
   normalizeTeamDescription,
@@ -263,17 +264,22 @@ export async function getInviteMembersLink(
 }
 
 /**
- * Transfers ownership through the database RPC. The function checks that the
- * caller is an owner, that the target is a member, and that the target is not
- * the caller. It then promotes the target, demotes the caller, and updates
- * teams.owner_id in one transaction.
+ * Changes a member's role through the RPC. The database re-checks that the
+ * caller is an owner, limits the value to the team_role enum, and refuses to
+ * demote the last owner. The role is validated again here so a direct call
+ * never sends an unexpected value to Postgres.
  */
-export async function transferTeamOwnership(
+export async function changeTeamMemberRole(
   teamId: string,
   memberId: string,
+  role: TeamRole,
 ): Promise<TeamMemberActionResult> {
   if (!isTeamId(teamId) || !isTeamId(memberId)) {
     return { error: "Invalid member details." };
+  }
+
+  if (role !== "owner" && role !== "member") {
+    return { error: "That role isn't valid." };
   }
 
   if (!isSupabaseConfigured()) {
@@ -292,20 +298,22 @@ export async function transferTeamOwnership(
       return { error: "Your session expired. Sign in again and retry." };
     }
 
-    const { error } = await supabase.rpc("transfer_ownership", {
+    const { error } = await supabase.rpc("change_team_member_role", {
       _team_id: teamId,
-      _new_owner: memberId,
+      _member_id: memberId,
+      _role: role,
     });
 
     if (error) {
-      console.error("Failed to transfer team ownership", {
+      console.error("Failed to change a team member role", {
         teamId,
         memberId,
+        role,
         code: error.code,
         message: error.message,
       });
 
-      return { error: getTeamMemberErrorMessage(error, "transfer") };
+      return { error: getTeamMemberErrorMessage(error, "role") };
     }
 
     revalidateTeamMemberPaths(teamId);
@@ -313,20 +321,21 @@ export async function transferTeamOwnership(
     return { error: null };
   } catch (error) {
     console.error(
-      "Unexpected error while transferring team ownership",
+      "Unexpected error while changing a team member role",
       error instanceof Error ? error.message : "Unknown error",
     );
 
     return {
       error:
-        "We couldn't transfer ownership. Check your connection and try again.",
+        "We couldn't change that role. Check your connection and try again.",
     };
   }
 }
 
 /**
- * Removes a member through the RPC. The database refuses to remove an owner
- * and refuses a non-owner caller, even if this action is invoked directly.
+ * Removes a member through the RPC. The database refuses a non-owner caller,
+ * a self-removal, and removing the last owner. A non-last owner can be
+ * removed, provided another owner remains.
  */
 export async function removeTeamMember(
   teamId: string,
@@ -384,8 +393,9 @@ export async function removeTeamMember(
 }
 
 /**
- * Leaves the current user's team through the RPC. Owners are rejected here
- * and by the database until they transfer ownership.
+ * Leaves the current user's team through the RPC. Members may always leave;
+ * an Owner may leave only while another Owner remains. The database re-checks
+ * that rule, so calling this action directly cannot bypass it.
  */
 export async function leaveTeam(
   teamId: string,
@@ -448,7 +458,7 @@ function revalidateTeamMemberPaths(teamId: string) {
 
 function getTeamMemberErrorMessage(
   error: { code?: string; message?: string },
-  action: "transfer" | "remove" | "leave",
+  action: "remove" | "leave" | "role",
 ): string {
   const message = error.message?.toLowerCase() ?? "";
 
@@ -456,35 +466,40 @@ function getTeamMemberErrorMessage(
     return "Your session expired. Sign in again and retry.";
   }
 
-  if (
-    message.includes("transfer ownership before leaving") ||
-    message.includes("owners must transfer ownership") ||
-    message.includes("only members can be removed") ||
-    message.includes("at least one owner") ||
-    message.includes("last owner")
-  ) {
-    return "Owners must transfer ownership before leaving the team.";
+  if (message.includes("last owner")) {
+    if (message.includes("demoted")) {
+      return "The last owner cannot be demoted. Promote another owner first.";
+    }
+
+    if (message.includes("leave")) {
+      return "You're the last owner. Promote another owner before leaving.";
+    }
+
+    return "The last owner cannot be removed. Promote another owner first.";
+  }
+
+  if (message.includes("at least one owner")) {
+    return "A team needs at least one owner. Promote another owner first.";
+  }
+
+  if (message.includes("remove yourself")) {
+    return "You can't remove yourself. Use Leave team instead.";
   }
 
   if (
     message.includes("only the owner") ||
     message.includes("only the team owner")
   ) {
+    return "Only the team owner can manage members.";
+  }
+
+  if (
+    message.includes("not a member of this team") ||
+    message.includes("no longer a member")
+  ) {
     return action === "leave"
-      ? "Only an owner can transfer ownership before you can leave."
-      : "Only the team owner can manage members.";
-  }
-
-  if (message.includes("choose another member")) {
-    return "Choose another member as the new owner.";
-  }
-
-  if (message.includes("new owner must be a member")) {
-    return "That person is no longer a member of this team.";
-  }
-
-  if (message.includes("not a member of this team")) {
-    return "You are no longer a member of this team.";
+      ? "You are no longer a member of this team."
+      : "That person is no longer a member of this team.";
   }
 
   if (
@@ -501,17 +516,23 @@ function getTeamMemberErrorMessage(
     return "That membership can't be changed.";
   }
 
-  if (error.code === "23514") {
+  if (
+    action === "role" &&
+    (error.code === "22P02" ||
+      error.code === "23514" ||
+      message.includes("invalid input value for enum") ||
+      message.includes("invalid role"))
+  ) {
     return "That role isn't valid.";
   }
 
   switch (action) {
-    case "transfer":
-      return "We couldn't transfer ownership. Please try again.";
     case "remove":
       return "We couldn't remove that member. Please try again.";
     case "leave":
       return "We couldn't leave this team. Please try again.";
+    case "role":
+      return "We couldn't change that role. Please try again.";
   }
 }
 

@@ -17,8 +17,10 @@ import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
 import { InviteMembersButton } from "@/features/teams/components/InviteMembersButton";
 import { InviteMembersDialogProvider } from "@/features/teams/components/InviteMembersDialogProvider";
+import { MembersLoadError } from "@/features/teams/components/MembersLoadError";
 import { RetryButton } from "@/features/teams/components/RetryButton";
-import { getTeamForUser } from "@/features/teams/server";
+import { TeamMembersTable } from "@/features/teams/components/TeamMembersTable";
+import { getTeamForUser, getTeamMembers } from "@/features/teams/server";
 
 export const metadata: Metadata = {
   title: "Team settings",
@@ -51,6 +53,8 @@ async function TeamSettingsContent({
     notFound();
   }
 
+  const membersResult = await getTeamMembers(team.id);
+
   return (
     <div className="max-w-3xl space-y-8">
       <section className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -60,7 +64,7 @@ async function TeamSettingsContent({
             Team settings
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground-secondary">
-            Manage how people join {team.name}.
+            Manage how people join {team.name} and who is on the team.
           </p>
         </div>
         <Link
@@ -111,6 +115,36 @@ async function TeamSettingsContent({
           </Card>
         )}
       </div>
+
+      <section aria-labelledby="members-heading" className="space-y-4">
+        <div>
+          <h2
+            id="members-heading"
+            className="text-lg font-semibold tracking-tight text-foreground"
+          >
+            Members
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+            {team.role === "owner"
+              ? "Change roles or remove people from the team."
+              : "See who is on the team."}
+          </p>
+        </div>
+
+        {membersResult.error ? (
+          <MembersLoadError message={membersResult.error} />
+        ) : (
+          <TeamMembersTable
+            teamId={team.id}
+            teamName={team.name}
+            members={membersResult.members}
+            currentUserId={user.id}
+            viewerRole={team.role}
+            showActions={team.role === "owner"}
+            actionMode="manage"
+          />
+        )}
+      </section>
     </div>
   );
 }
@@ -168,6 +202,13 @@ function TeamSettingsSkeleton() {
         <div className="h-10 w-32 animate-pulse rounded-md bg-border" />
       </div>
       <div className="h-56 animate-pulse rounded-lg border border-border bg-card" />
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="h-5 w-24 animate-pulse rounded bg-border" />
+          <div className="h-4 w-64 max-w-full animate-pulse rounded bg-border" />
+        </div>
+        <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
+      </div>
     </div>
   );
 }

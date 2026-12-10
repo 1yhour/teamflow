@@ -18,6 +18,10 @@ interface TeamMembersTableProps {
   members: TeamMemberSummary[];
   currentUserId: string;
   viewerRole: TeamRole;
+  /** Hide the actions column entirely for read-only viewers. */
+  showActions?: boolean;
+  /** `manage` exposes owner actions; `leave` exposes only the viewer's own leave action. */
+  actionMode?: "manage" | "leave";
 }
 
 function memberName(member: TeamMemberSummary, isSelf: boolean): string {
@@ -51,6 +55,8 @@ export function TeamMembersTable({
   members,
   currentUserId,
   viewerRole,
+  showActions = true,
+  actionMode = "leave",
 }: TeamMembersTableProps) {
   if (members.length === 0) {
     return (
@@ -68,15 +74,27 @@ export function TeamMembersTable({
     );
   }
 
+  const ownerCount = members.filter((member) => member.role === "owner").length;
+
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-stat">
       <table className="hidden w-full table-fixed md:table">
         <caption className="sr-only">Members of {teamName}</caption>
         <colgroup>
-          <col className="w-[41.666%]" />
-          <col className="w-[25%]" />
-          <col className="w-[25%]" />
-          <col className="w-[8.334%]" />
+          {showActions ? (
+            <>
+              <col className="w-[41.666%]" />
+              <col className="w-[25%]" />
+              <col className="w-[25%]" />
+              <col className="w-[8.334%]" />
+            </>
+          ) : (
+            <>
+              <col className="w-[50%]" />
+              <col className="w-[25%]" />
+              <col className="w-[25%]" />
+            </>
+          )}
         </colgroup>
         <thead>
           <tr className="border-b border-border bg-background">
@@ -98,12 +116,14 @@ export function TeamMembersTable({
             >
               Joined
             </th>
-            <th
-              scope="col"
-              className="px-3 py-3 text-right text-xs font-medium tracking-[0.1px] text-foreground-secondary lg:px-6"
-            >
-              Actions
-            </th>
+            {showActions ? (
+              <th
+                scope="col"
+                className="px-3 py-3 text-right text-xs font-medium tracking-[0.1px] text-foreground-secondary lg:px-6"
+              >
+                Actions
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -142,17 +162,21 @@ export function TeamMembersTable({
                     {JOINED_DATE_FORMATTER.format(new Date(member.joinedAt))}
                   </time>
                 </td>
-                <td className="px-3 py-4 lg:px-6">
-                  <div className="flex justify-end">
-                    <TeamMemberActions
-                      teamId={teamId}
-                      teamName={teamName}
-                      member={member}
-                      isSelf={isSelf}
-                      viewerRole={viewerRole}
-                    />
-                  </div>
-                </td>
+                {showActions ? (
+                  <td className="px-3 py-4 lg:px-6">
+                    <div className="flex justify-end">
+                      <TeamMemberActions
+                        teamId={teamId}
+                        teamName={teamName}
+                        member={member}
+                        isSelf={isSelf}
+                        viewerRole={viewerRole}
+                        ownerCount={ownerCount}
+                        mode={actionMode}
+                      />
+                    </div>
+                  </td>
+                ) : null}
               </tr>
             );
           })}
@@ -164,10 +188,7 @@ export function TeamMembersTable({
           const isSelf = member.userId === currentUserId;
 
           return (
-            <li
-              key={member.userId}
-              className="flex items-start gap-3 px-4 py-4"
-            >
+            <li key={member.userId} className="flex items-start gap-3 px-4 py-4">
               <MemberAvatar member={member} size={36} />
               <div className="min-w-0 flex-1">
                 <p
@@ -194,15 +215,19 @@ export function TeamMembersTable({
                   </span>
                 </div>
               </div>
-              <div className="shrink-0">
-                <TeamMemberActions
-                  teamId={teamId}
-                  teamName={teamName}
-                  member={member}
-                  isSelf={isSelf}
-                  viewerRole={viewerRole}
-                />
-              </div>
+              {showActions ? (
+                <div className="shrink-0">
+                  <TeamMemberActions
+                    teamId={teamId}
+                    teamName={teamName}
+                    member={member}
+                    isSelf={isSelf}
+                    viewerRole={viewerRole}
+                    ownerCount={ownerCount}
+                    mode={actionMode}
+                  />
+                </div>
+              ) : null}
             </li>
           );
         })}
