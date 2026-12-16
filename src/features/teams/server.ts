@@ -209,12 +209,13 @@ export async function getTeamInviteForOwner(
     return { inviteCode: null, error: null };
   }
 
+  // invite_code is excluded from the authenticated column grants, so members
+  // cannot read it even with a direct Data API request. The RPC re-checks
+  // is_team_owner() inside the database.
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("teams")
-    .select("invite_code")
-    .eq("id", teamId)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("get_invite_code", {
+    _team_id: teamId,
+  });
 
   if (error) {
     console.error("Failed to load a team invite code", {
@@ -229,11 +230,11 @@ export async function getTeamInviteForOwner(
     };
   }
 
-  if (!data?.invite_code) {
+  if (!data) {
     return { inviteCode: null, error: null };
   }
 
-  return { inviteCode: data.invite_code, error: null };
+  return { inviteCode: data, error: null };
 }
 
 /**

@@ -1,4 +1,5 @@
 import type {
+  InviteMembersMockState,
   MyTeamsMockState,
   MyTeamsResult,
   TeamCardSummary,
@@ -114,6 +115,19 @@ export function isTeamMembersMockState(
   value: string | undefined,
 ): value is TeamMembersMockState {
   return (TEAM_MEMBERS_MOCK_STATES as readonly string[]).includes(value ?? "");
+}
+
+/** Dev-only Invite Members fixtures, reachable with `?mockInvite=` in development. */
+export const INVITE_MEMBERS_MOCK_STATES = [
+  "loading",
+  "ready",
+  "error",
+] as const satisfies readonly InviteMembersMockState[];
+
+export function isInviteMembersMockState(
+  value: string | undefined,
+): value is InviteMembersMockState {
+  return (INVITE_MEMBERS_MOCK_STATES as readonly string[]).includes(value ?? "");
 }
 
 export interface TeamMembersMockData {

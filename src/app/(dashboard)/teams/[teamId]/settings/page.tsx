@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AlertCircle, ArrowLeft, LockKeyhole } from "lucide-react";
+import { AlertCircle, ArrowLeft, LockKeyhole, UserPlus } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -16,10 +15,15 @@ import {
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
-import { InviteLink } from "@/features/teams/components/InviteLink";
-import { ResetInviteLinkButton } from "@/features/teams/components/ResetInviteLinkButton";
+import { DeleteTeamControl } from "@/features/teams/components/DeleteTeamControl";
+import { InviteMembersButton } from "@/features/teams/components/InviteMembersButton";
+import { InviteMembersDialogProvider } from "@/features/teams/components/InviteMembersDialogProvider";
+import { LeaveTeamControl } from "@/features/teams/components/LeaveTeamControl";
+import { MembersLoadError } from "@/features/teams/components/MembersLoadError";
 import { RetryButton } from "@/features/teams/components/RetryButton";
-import { getTeamForUser, getTeamInviteForOwner } from "@/features/teams/server";
+import { TeamMembersTable } from "@/features/teams/components/TeamMembersTable";
+import { TransferOwnershipControl } from "@/features/teams/components/TransferOwnershipControl";
+import { getTeamForUser, getTeamMembers } from "@/features/teams/server";
 
 export const metadata: Metadata = {
   title: "Team settings",
@@ -52,6 +56,18 @@ async function TeamSettingsContent({
     notFound();
   }
 
+  const membersResult = await getTeamMembers(team.id);
+
+  // The members query can fail while the membership row still loaded, so fall
+  // back to the count from the team query. The database rule stays
+  // authoritative either way.
+  const members = membersResult.members;
+  const memberCount = membersResult.error ? team.memberCount : members.length;
+  const ownerCount = members.filter((member) => member.role === "owner").length;
+  const isLastOwner =
+    team.role === "owner" &&
+    (membersResult.error ? team.memberCount <= 1 : ownerCount <= 1);
+
   return (
     <div className="max-w-3xl space-y-8">
       <section className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -61,7 +77,7 @@ async function TeamSettingsContent({
             Team settings
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground-secondary">
-            Manage how people join {team.name}.
+            Manage how people join {team.name} and who is on the team.
           </p>
         </div>
         <Link
@@ -75,7 +91,25 @@ async function TeamSettingsContent({
 
       <div id="invite" className="scroll-mt-24">
         {team.role === "owner" ? (
-          <OwnerInviteCard teamId={team.id} userId={user.id} />
+          <InviteMembersDialogProvider teamId={team.id} teamName={team.name}>
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle>Invite link</CardTitle>
+                <CardDescription>
+                  Share this link with people you want to join your team.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm leading-6 text-foreground-secondary">
+                  Anyone with the link can join {team.name} as a Member.
+                </p>
+                <InviteMembersButton className="h-9 shrink-0">
+                  <UserPlus aria-hidden="true" className="size-[18px]" />
+                  Invite Members
+                </InviteMembersButton>
+              </CardContent>
+            </Card>
+          </InviteMembersDialogProvider>
         ) : (
           <Card>
             <CardContent className="flex items-start gap-3 py-6">
@@ -94,66 +128,122 @@ async function TeamSettingsContent({
           </Card>
         )}
       </div>
-    </div>
-  );
-}
 
-async function OwnerInviteCard({
-  teamId,
-  userId,
-}: {
-  teamId: string;
-  userId: string;
-}) {
-  const invite = await getTeamInviteForOwner(teamId, userId);
+      <section aria-labelledby="members-heading" className="space-y-4">
+        <div>
+          <h2
+            id="members-heading"
+            className="text-lg font-semibold tracking-tight text-foreground"
+          >
+            Members
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+            {team.role === "owner"
+              ? "Change roles or remove people from the team."
+              : "See who is on the team."}
+          </p>
+        </div>
 
-  if (invite.error || !invite.inviteCode) {
-    return (
-      <Card>
-        <CardContent className="space-y-4">
-          <Alert variant="destructive">
-            <AlertCircle aria-hidden="true" />
-            <AlertTitle>Couldn&apos;t load invite link</AlertTitle>
-            <AlertDescription>
-              {invite.error ??
-                "We couldn't find the invite link for this team."}
-            </AlertDescription>
-          </Alert>
-          <RetryButton />
-        </CardContent>
-      </Card>
-    );
-  }
+        {membersResult.error ? (
+          <MembersLoadError message={membersResult.error} />
+        ) : (
+          <TeamMembersTable
+            teamId={team.id}
+            teamName={team.name}
+            members={membersResult.members}
+            currentUserId={user.id}
+            viewerRole={team.role}
+            showActions={team.role === "owner"}
+            actionMode="manage"
+          />
+        )}
+      </section>
 
-  const requestHeaders = await headers();
-  const origin = getRequestOrigin(requestHeaders);
-  const inviteUrl = `${origin}/join/${invite.inviteCode}`;
-
-  return (
-    <Card>
-      <CardHeader className="border-b">
-        <CardTitle>Invite link</CardTitle>
-        <CardDescription>
-          Share this link with people you want to join your team.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <InviteLink url={inviteUrl} />
-        <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-start sm:justify-between">
+      {team.role === "owner" && !membersResult.error ? (
+        <section aria-labelledby="ownership-heading" className="space-y-4">
           <div>
-            <h2 className="text-sm font-medium text-foreground">
-              Reset invite link
+            <h2
+              id="ownership-heading"
+              className="text-lg font-semibold tracking-tight text-foreground"
+            >
+              Ownership
             </h2>
-            <p className="mt-1 text-xs leading-5 text-foreground-secondary">
-              Generate a new link and immediately invalidate the current one.
+            <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+              Hand the team to another member. They become the Owner and you
+              become a Member.
             </p>
           </div>
-          <div className="sm:shrink-0">
-            <ResetInviteLinkButton teamId={teamId} />
+
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm leading-5 font-medium text-foreground">
+                Transfer ownership
+              </h3>
+              <p className="mt-1 text-sm leading-5 text-foreground-secondary">
+                Choose who should own {team.name}. Your Owner permissions end
+                immediately.
+              </p>
+            </div>
+            <TransferOwnershipControl
+              teamId={team.id}
+              teamName={team.name}
+              members={members}
+              currentUserId={user.id}
+            />
           </div>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="danger-heading" className="space-y-4">
+        <div>
+          <h2
+            id="danger-heading"
+            className="text-lg font-semibold tracking-tight text-foreground"
+          >
+            Danger zone
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+            Leaving or deleting a team takes effect immediately.
+          </p>
         </div>
-      </CardContent>
-    </Card>
+
+        <div className="divide-y divide-border rounded-xl border border-border bg-card">
+          <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm leading-5 font-medium text-foreground">
+                Leave team
+              </h3>
+              <p className="mt-1 text-sm leading-5 text-foreground-secondary">
+                {memberCount <= 1
+                  ? "You're the only member. Delete the team to remove it."
+                  : "You'll lose access to its projects and tasks, and need a new invite link to rejoin."}
+              </p>
+            </div>
+            <LeaveTeamControl
+              teamId={team.id}
+              teamName={team.name}
+              isLastOwner={isLastOwner}
+              memberCount={memberCount}
+            />
+          </div>
+
+          {team.role === "owner" ? (
+            <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h3 className="text-sm leading-5 font-medium text-foreground">
+                  Delete team
+                </h3>
+                <p className="mt-1 text-sm leading-5 text-foreground-secondary">
+                  Permanently delete {team.name} for everyone on it. This cannot
+                  be undone.
+                </p>
+              </div>
+              <DeleteTeamControl teamId={team.id} teamName={team.name} />
+            </div>
+          ) : null}
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -198,25 +288,6 @@ function TeamSettingsError({
   );
 }
 
-function getRequestOrigin(requestHeaders: {
-  get(name: string): string | null;
-}): string {
-  const forwardedHost = requestHeaders.get("x-forwarded-host");
-  const host =
-    forwardedHost?.split(",")[0]?.trim() ||
-    requestHeaders.get("host") ||
-    "localhost:3000";
-  const forwardedProtocol = requestHeaders
-    .get("x-forwarded-proto")
-    ?.split(",")[0]
-    ?.trim();
-  const protocol =
-    forwardedProtocol ||
-    (process.env.NODE_ENV === "production" ? "https" : "http");
-
-  return `${protocol}://${host}`;
-}
-
 function TeamSettingsSkeleton() {
   return (
     <div aria-hidden="true" className="max-w-3xl space-y-8">
@@ -229,6 +300,13 @@ function TeamSettingsSkeleton() {
         <div className="h-10 w-32 animate-pulse rounded-md bg-border" />
       </div>
       <div className="h-56 animate-pulse rounded-lg border border-border bg-card" />
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="h-5 w-24 animate-pulse rounded bg-border" />
+          <div className="h-4 w-64 max-w-full animate-pulse rounded bg-border" />
+        </div>
+        <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
+      </div>
     </div>
   );
 }

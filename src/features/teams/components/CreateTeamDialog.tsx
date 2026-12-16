@@ -9,16 +9,9 @@ import {
   type FormEvent,
   type RefObject,
 } from "react";
-import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
@@ -34,6 +27,7 @@ import {
   validateTeamDescription,
   validateTeamName,
 } from "../validation";
+import { TeamDialogFooter, TeamDialogHeader } from "./TeamDialogShell";
 
 interface ClientErrors {
   name?: string;
@@ -185,33 +179,12 @@ function CreateTeamDialogBody({
 
   return (
     <>
-      <header className="border-b border-border px-6 pt-5 pb-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="max-w-[312px] space-y-1">
-            <DialogTitle className="text-xl leading-7 font-semibold tracking-[-0.3px] text-foreground">
-              Create Team
-            </DialogTitle>
-            <DialogDescription className="text-[13px] leading-[18px] text-foreground-secondary">
-              Set up a shared workspace for your course or club project.
-            </DialogDescription>
-          </div>
-
-          <DialogClose
-            aria-label="Close dialog"
-            disabled={isPending}
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="size-8 shrink-0 rounded-lg text-foreground-secondary"
-              />
-            }
-          >
-            <X aria-hidden="true" className="size-5" />
-          </DialogClose>
-        </div>
-      </header>
+      <TeamDialogHeader
+        title="Create Team"
+        description="Set up a shared workspace for your course or club project."
+        closeDisabled={isPending}
+        contentClassName="max-w-[312px]"
+      />
 
       <form
         action={formAction}
@@ -317,7 +290,7 @@ function CreateTeamDialogBody({
           ) : null}
         </div>
 
-        <div className="flex flex-nowrap items-center justify-end gap-3 pt-2">
+        <TeamDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -337,7 +310,7 @@ function CreateTeamDialogBody({
             ) : null}
             {isPending ? "Creating..." : "Create Team"}
           </Button>
-        </div>
+        </TeamDialogFooter>
       </form>
     </>
   );

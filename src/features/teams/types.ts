@@ -59,6 +59,19 @@ export interface ResetInviteCodeResult {
   error: string | null;
 }
 
+/**
+ * Owner-only payload for the Invite Members dialog. The origin is resolved on
+ * the server so the client never had to guess a domain.
+ */
+export interface InviteMembersLinkResult {
+  inviteCode: string | null;
+  origin: string | null;
+  error: string | null;
+}
+
+/** Dev-only fixtures for the Invite Members dialog states. */
+export type InviteMembersMockState = "loading" | "ready" | "error";
+
 export interface TeamMemberSummary {
   userId: string;
   displayName: string;

@@ -26,8 +26,8 @@ export function TeamMembersCallout({ role }: TeamMembersCalloutProps) {
         <p className="text-body-tight text-foreground-secondary">
           Only{" "}
           <strong className="font-semibold text-foreground">Owners</strong>{" "}
-          can invite members or change roles. An Owner must transfer ownership
-          before leaving the team.
+          can invite members or change roles. An Owner can leave only after
+          another Owner is promoted.
         </p>
       </div>
       <Badge
