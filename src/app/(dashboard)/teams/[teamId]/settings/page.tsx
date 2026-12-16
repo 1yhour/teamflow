@@ -15,11 +15,14 @@ import {
 } from "@/components/ui/card";
 import { requireUser } from "@/features/auth/server";
 import { PageBody } from "@/features/navigation/components/PageBody";
+import { DeleteTeamControl } from "@/features/teams/components/DeleteTeamControl";
 import { InviteMembersButton } from "@/features/teams/components/InviteMembersButton";
 import { InviteMembersDialogProvider } from "@/features/teams/components/InviteMembersDialogProvider";
+import { LeaveTeamControl } from "@/features/teams/components/LeaveTeamControl";
 import { MembersLoadError } from "@/features/teams/components/MembersLoadError";
 import { RetryButton } from "@/features/teams/components/RetryButton";
 import { TeamMembersTable } from "@/features/teams/components/TeamMembersTable";
+import { TransferOwnershipControl } from "@/features/teams/components/TransferOwnershipControl";
 import { getTeamForUser, getTeamMembers } from "@/features/teams/server";
 
 export const metadata: Metadata = {
@@ -54,6 +57,16 @@ async function TeamSettingsContent({
   }
 
   const membersResult = await getTeamMembers(team.id);
+
+  // The members query can fail while the membership row still loaded, so fall
+  // back to the count from the team query. The database rule stays
+  // authoritative either way.
+  const members = membersResult.members;
+  const memberCount = membersResult.error ? team.memberCount : members.length;
+  const ownerCount = members.filter((member) => member.role === "owner").length;
+  const isLastOwner =
+    team.role === "owner" &&
+    (membersResult.error ? team.memberCount <= 1 : ownerCount <= 1);
 
   return (
     <div className="max-w-3xl space-y-8">
@@ -144,6 +157,91 @@ async function TeamSettingsContent({
             actionMode="manage"
           />
         )}
+      </section>
+
+      {team.role === "owner" && !membersResult.error ? (
+        <section aria-labelledby="ownership-heading" className="space-y-4">
+          <div>
+            <h2
+              id="ownership-heading"
+              className="text-lg font-semibold tracking-tight text-foreground"
+            >
+              Ownership
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+              Hand the team to another member. They become the Owner and you
+              become a Member.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm leading-5 font-medium text-foreground">
+                Transfer ownership
+              </h3>
+              <p className="mt-1 text-sm leading-5 text-foreground-secondary">
+                Choose who should own {team.name}. Your Owner permissions end
+                immediately.
+              </p>
+            </div>
+            <TransferOwnershipControl
+              teamId={team.id}
+              teamName={team.name}
+              members={members}
+              currentUserId={user.id}
+            />
+          </div>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="danger-heading" className="space-y-4">
+        <div>
+          <h2
+            id="danger-heading"
+            className="text-lg font-semibold tracking-tight text-foreground"
+          >
+            Danger zone
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-foreground-secondary">
+            Leaving or deleting a team takes effect immediately.
+          </p>
+        </div>
+
+        <div className="divide-y divide-border rounded-xl border border-border bg-card">
+          <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm leading-5 font-medium text-foreground">
+                Leave team
+              </h3>
+              <p className="mt-1 text-sm leading-5 text-foreground-secondary">
+                {memberCount <= 1
+                  ? "You're the only member. Delete the team to remove it."
+                  : "You'll lose access to its projects and tasks, and need a new invite link to rejoin."}
+              </p>
+            </div>
+            <LeaveTeamControl
+              teamId={team.id}
+              teamName={team.name}
+              isLastOwner={isLastOwner}
+              memberCount={memberCount}
+            />
+          </div>
+
+          {team.role === "owner" ? (
+            <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h3 className="text-sm leading-5 font-medium text-foreground">
+                  Delete team
+                </h3>
+                <p className="mt-1 text-sm leading-5 text-foreground-secondary">
+                  Permanently delete {team.name} for everyone on it. This cannot
+                  be undone.
+                </p>
+              </div>
+              <DeleteTeamControl teamId={team.id} teamName={team.name} />
+            </div>
+          ) : null}
+        </div>
       </section>
     </div>
   );

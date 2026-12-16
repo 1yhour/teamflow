@@ -449,6 +449,131 @@ export async function leaveTeam(
   }
 }
 
+/**
+ * Hands the team to another member. The database function is security definer
+ * and re-checks every rule, so calling this action directly cannot bypass it:
+ * the caller must be an Owner, the target must already be a member, and
+ * promote -> demote -> teams.owner_id all happen in one transaction.
+ */
+export async function transferTeamOwnership(
+  teamId: string,
+  newOwnerId: string,
+): Promise<TeamMemberActionResult> {
+  if (!isTeamId(teamId) || !isTeamId(newOwnerId)) {
+    return { error: "Invalid member details." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      error:
+        "Team members are unavailable because Supabase is not configured. Add the environment variables and restart the server.",
+    };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+    const userId = claims?.claims?.sub;
+
+    if (claimsError || !userId) {
+      return { error: "Your session expired. Sign in again and retry." };
+    }
+
+    // The dialog cannot list the caller, but a direct call could.
+    if (userId === newOwnerId) {
+      return { error: "Choose another member as the new owner." };
+    }
+
+    const { error } = await supabase.rpc("transfer_ownership", {
+      _team_id: teamId,
+      _new_owner: newOwnerId,
+    });
+
+    if (error) {
+      console.error("Failed to transfer team ownership", {
+        teamId,
+        newOwnerId,
+        code: error.code,
+        message: error.message,
+      });
+
+      return { error: getTeamMemberErrorMessage(error, "transfer") };
+    }
+
+    revalidateTeamMemberPaths(teamId);
+
+    return { error: null };
+  } catch (error) {
+    console.error(
+      "Unexpected error while transferring team ownership",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+
+    return {
+      error:
+        "We couldn't transfer ownership. Check your connection and try again.",
+    };
+  }
+}
+
+/**
+ * Deletes the team the caller owns. `delete_team` is security definer and
+ * re-checks ownership, so a non-owner cannot delete by calling this action
+ * directly. The cascade removes memberships, projects, and tasks.
+ */
+export async function deleteTeam(
+  teamId: string,
+): Promise<TeamMemberActionResult> {
+  if (!isTeamId(teamId)) {
+    return { error: "Invalid team." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      error:
+        "This team is unavailable because Supabase is not configured. Add the environment variables and restart the server.",
+    };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+    const userId = claims?.claims?.sub;
+
+    if (claimsError || !userId) {
+      return { error: "Your session expired. Sign in again and retry." };
+    }
+
+    const { error } = await supabase.rpc("delete_team", {
+      _team_id: teamId,
+    });
+
+    if (error) {
+      console.error("Failed to delete a team", {
+        teamId,
+        code: error.code,
+        message: error.message,
+      });
+
+      return { error: getTeamMemberErrorMessage(error, "delete") };
+    }
+
+    revalidatePath("/teams");
+    revalidatePath("/dashboard");
+
+    return { error: null };
+  } catch (error) {
+    console.error(
+      "Unexpected error while deleting a team",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+
+    return {
+      error: "We couldn't delete this team. Check your connection and try again.",
+    };
+  }
+}
+
 function revalidateTeamMemberPaths(teamId: string) {
   revalidatePath(`/teams/${teamId}/settings`);
   revalidatePath(`/teams/${teamId}`);
@@ -458,12 +583,23 @@ function revalidateTeamMemberPaths(teamId: string) {
 
 function getTeamMemberErrorMessage(
   error: { code?: string; message?: string },
-  action: "remove" | "leave" | "role",
+  action: "remove" | "leave" | "role" | "transfer" | "delete",
 ): string {
   const message = error.message?.toLowerCase() ?? "";
 
   if (message.includes("not authenticated") || message.includes("jwt")) {
     return "Your session expired. Sign in again and retry.";
+  }
+
+  if (message.includes("choose another member")) {
+    return "Choose another member as the new owner.";
+  }
+
+  if (
+    message.includes("new owner must be a member") ||
+    message.includes("must be a member of the team")
+  ) {
+    return "That person is no longer a member of this team.";
   }
 
   if (message.includes("last owner")) {
@@ -472,7 +608,7 @@ function getTeamMemberErrorMessage(
     }
 
     if (message.includes("leave")) {
-      return "You're the last owner. Promote another owner before leaving.";
+      return "Transfer ownership first. You're the last Owner of this team.";
     }
 
     return "The last owner cannot be removed. Promote another owner first.";
@@ -490,7 +626,14 @@ function getTeamMemberErrorMessage(
     message.includes("only the owner") ||
     message.includes("only the team owner")
   ) {
-    return "Only the team owner can manage members.";
+    switch (action) {
+      case "transfer":
+        return "Only the team owner can transfer ownership.";
+      case "delete":
+        return "Only the team owner can delete this team.";
+      default:
+        return "Only the team owner can manage members.";
+    }
   }
 
   if (
@@ -507,9 +650,16 @@ function getTeamMemberErrorMessage(
     message.includes("permission denied") ||
     message.includes("row-level security")
   ) {
-    return action === "leave"
-      ? "You can't leave this team right now. Try again."
-      : "Only the team owner can manage members.";
+    switch (action) {
+      case "leave":
+        return "You can't leave this team right now. Try again.";
+      case "transfer":
+        return "Only the team owner can transfer ownership.";
+      case "delete":
+        return "Only the team owner can delete this team.";
+      default:
+        return "Only the team owner can manage members.";
+    }
   }
 
   if (message.includes("identity cannot be changed")) {
@@ -531,6 +681,10 @@ function getTeamMemberErrorMessage(
       return "We couldn't remove that member. Please try again.";
     case "leave":
       return "We couldn't leave this team. Please try again.";
+    case "transfer":
+      return "We couldn't transfer ownership. Please try again.";
+    case "delete":
+      return "We couldn't delete this team. Please try again.";
     case "role":
       return "We couldn't change that role. Please try again.";
   }

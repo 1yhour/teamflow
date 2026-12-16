@@ -340,7 +340,7 @@ export function TeamMemberActions({
                       }
                     />
                     <TooltipContent side="left">
-                      Promote another owner first
+                      Transfer ownership first
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>

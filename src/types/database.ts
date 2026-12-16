@@ -340,6 +340,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      delete_team: { Args: { _team_id: string }; Returns: undefined }
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string
