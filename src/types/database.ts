@@ -346,6 +346,8 @@ export type Database = {
         Returns: string
       }
       get_invite_code: { Args: { _team_id: string }; Returns: string }
+      is_project_member: { Args: { _project_id: string }; Returns: boolean }
+      is_project_owner: { Args: { _project_id: string }; Returns: boolean }
       is_team_member: { Args: { _team_id: string }; Returns: boolean }
       is_team_owner: { Args: { _team_id: string }; Returns: boolean }
       join_team: { Args: { _code: string }; Returns: string }
