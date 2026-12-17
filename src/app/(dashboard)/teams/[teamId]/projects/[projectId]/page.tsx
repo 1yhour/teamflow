@@ -24,7 +24,12 @@ import {
   getProjectMilestones,
 } from "@/features/projects/queries";
 import type { MilestoneSummary, ProjectDetail } from "@/features/projects/types";
-import { getTeamForUser } from "@/features/teams/server";
+import { CreateTaskButton } from "@/features/tasks/components/CreateTaskButton";
+import type {
+  TaskAssigneeOption,
+  TaskMilestoneOption,
+} from "@/features/tasks/types";
+import { getTeamForUser, getTeamMembers } from "@/features/teams/server";
 import type { TeamDetail } from "@/features/teams/types";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +92,16 @@ async function ProjectDetailContent({
     notFound();
   }
 
-  const milestonesResult = await getProjectMilestones(project.id);
+  const [milestonesResult, membersResult] = await Promise.all([
+    getProjectMilestones(project.id),
+    getTeamMembers(team.id),
+  ]);
+  const members: TaskAssigneeOption[] = membersResult.members.map(
+    (member) => ({
+      id: member.userId,
+      displayName: member.displayName,
+    }),
+  );
 
   return (
     <ProjectDetailView
@@ -95,6 +109,8 @@ async function ProjectDetailContent({
       project={project}
       milestones={milestonesResult.milestones}
       milestonesError={milestonesResult.error}
+      members={members}
+      membersError={membersResult.error}
     />
   );
 }
@@ -104,14 +120,25 @@ function ProjectDetailView({
   project,
   milestones,
   milestonesError,
+  members,
+  membersError,
 }: {
   team: TeamDetail;
   project: ProjectDetail;
   milestones: MilestoneSummary[];
   milestonesError: string | null;
+  members: TaskAssigneeOption[];
+  membersError: string | null;
 }) {
   const isOwner = team.role === "owner";
   const milestoneCount = milestonesError ? null : milestones.length;
+  const milestoneOptions: TaskMilestoneOption[] = milestones.map(
+    (milestone) => ({
+      id: milestone.id,
+      title: milestone.title,
+      dueDate: milestone.dueDate,
+    }),
+  );
   const countLabel =
     milestoneCount !== null
       ? `${milestoneCount} milestone${milestoneCount === 1 ? "" : "s"}`
@@ -129,13 +156,24 @@ function ProjectDetailView({
         title={project.name}
         description={description}
         actions={
-          <Link
-            href={`/teams/${team.id}/projects`}
-            className={cn(buttonVariants({ variant: "outline" }), "h-10")}
-          >
-            <ArrowLeft aria-hidden="true" />
-            Back to projects
-          </Link>
+          <>
+            <Link
+              href={`/teams/${team.id}/projects`}
+              className={cn(buttonVariants({ variant: "outline" }), "h-10")}
+            >
+              <ArrowLeft aria-hidden="true" />
+              Back to projects
+            </Link>
+            <CreateTaskButton
+              projectId={project.id}
+              projectName={project.name}
+              teamName={team.name}
+              members={members}
+              membersError={membersError}
+              milestones={milestoneOptions}
+              className="h-10"
+            />
+          </>
         }
       />
 
