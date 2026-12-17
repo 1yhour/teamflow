@@ -114,7 +114,11 @@ function TeamProjectsView({
         ) : projects.length === 0 ? (
           <ProjectsEmptyState role={team.role} />
         ) : (
-          <ProjectsGrid projects={projects} />
+          <ProjectsGrid
+            teamId={team.id}
+            projects={projects}
+            viewerRole={team.role}
+          />
         )}
       </PageBody>
     </CreateProjectDialogProvider>
