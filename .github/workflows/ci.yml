@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: teamflow-ci
+  cancel-in-progress: true
+
+env:
+  # Node version used by the repo (matches .nvmrc and package "engines" if any)
+  NODE_VERSION: 20
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    name: Lint
+    steps:
+      - name: Cancel CI if lint would have no new files
+        if: github.event_name == 'pull_request' && github.event.repository.fork == true
+        uses: stefanzweifel/cancel-workflow-action@1b
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm run lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    name: TypeCheck
+    steps:
+      - name: Cancel CI if typecheck would have no new files
+        if: github.event_name == 'pull_request' && github.event.repository.fork == true
+        uses: stefanzweifel/cancel-workflow-action@1b
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run typecheck
+        run: npx tsc --noEmit
+
+  build:
+    needs: [lint, typecheck]
+    runs-on: ubuntu-latest
+    name: Build
+    steps:
+      - name: Cancel CI if build would have no new files
+        if: github.event_name == 'pull_request' && github.event.repository.fork == true
+        uses: stefanzweifel/cancel-workflow-action@1b
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Run build
+        run: npm run build
+
+  database:
+    needs: [build]
+    runs-on: ubuntu-latest
+    name: Database Migrations
+    steps:
+      - name: Cancel CI if database would have no new files
+        if: github.event_name == 'pull_request' && github.event.repository.fork == true
+        uses: stefanzweifel/cancel-workflow-action@1b
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Supabase CLI
+        run: npm install -g supabase
+
+      - name: Start Supabase locally
+        run: |
+          supabase start &
+          # Wait for the database to be ready
+          for i in $(seq 1 30); do
+            if supabase db status; then
+              break
+            fi
+            sleep 10
+          done
+
+      - name: Reset database from migrations
+        run: supabase db reset
