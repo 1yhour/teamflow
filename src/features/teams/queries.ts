@@ -28,6 +28,7 @@ interface MyTeamRow {
     description: string | null;
     created_at: string;
     members: { count: number }[] | null;
+    projects: { count: number }[] | null;
   } | null;
 }
 
@@ -55,9 +56,10 @@ export function sortTeams(
 
 /**
  * Single read for the My Teams screen: the caller's memberships joined with
- * their teams, plus a member count per team. PostgREST resolves the nested
- * aggregate in the same request, so there is no N+1. RLS on `team_members`
- * limits both the rows and the counts to teams the caller belongs to.
+ * their teams, plus member and project counts per team. PostgREST resolves
+ * the nested aggregates in the same request, so there is no N+1. RLS on
+ * `team_members` and `projects` limits rows and counts to teams the caller
+ * belongs to.
  *
  * `mock` only ever arrives from a dev-only query param.
  */
@@ -103,7 +105,7 @@ export async function getMyTeamsResult(options: {
   const { data, error } = await supabase
     .from("team_members")
     .select(
-      "role, joined_at, teams!inner(id, name, description, created_at, members:team_members(count))",
+      "role, joined_at, teams!inner(id, name, description, created_at, members:team_members(count), projects(count))",
     )
     .eq("user_id", options.userId)
     .order("joined_at", { ascending: false });
@@ -131,8 +133,7 @@ export async function getMyTeamsResult(options: {
         createdAt: row.teams.created_at,
         joinedAt: row.joined_at,
         memberCount: row.teams.members?.[0]?.count ?? 0,
-        // TODO(projects): count the team's projects once that slice ships.
-        projectCount: 0,
+        projectCount: row.teams.projects?.[0]?.count ?? 0,
       },
     ];
   });

@@ -216,10 +216,31 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "tasks_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "tasks_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "milestone_progress"
+            referencedColumns: ["milestone_id"]
+          },
+          {
+            foreignKeyName: "tasks_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "milestones"
             referencedColumns: ["id"]
           },
           {
@@ -228,6 +249,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "milestones"
             referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "tasks_project_id_team_id_fkey"
@@ -242,6 +270,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "team_members"
             referencedColumns: ["team_id", "user_id"]
+          },
+          {
+            foreignKeyName: "tasks_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -320,6 +355,15 @@ export type Database = {
       }
     }
     Views: {
+      milestone_progress: {
+        Row: {
+          done: number | null
+          milestone_id: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       project_contribution: {
         Row: {
           done_count: number | null
@@ -328,7 +372,22 @@ export type Database = {
           user_id: string | null
         }
         ComputedFields: never
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assignee_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
@@ -346,6 +405,8 @@ export type Database = {
         Returns: string
       }
       get_invite_code: { Args: { _team_id: string }; Returns: string }
+      is_project_member: { Args: { _project_id: string }; Returns: boolean }
+      is_project_owner: { Args: { _project_id: string }; Returns: boolean }
       is_team_member: { Args: { _team_id: string }; Returns: boolean }
       is_team_owner: { Args: { _team_id: string }; Returns: boolean }
       join_team: { Args: { _code: string }; Returns: string }
@@ -358,6 +419,15 @@ export type Database = {
       shares_team_with: { Args: { _user_id: string }; Returns: boolean }
       transfer_ownership: {
         Args: { _new_owner: string; _team_id: string }
+        Returns: undefined
+      }
+      validate_task_relations: {
+        Args: {
+          _assignee_id: string
+          _milestone_id: string
+          _project_id: string
+          _team_id: string
+        }
         Returns: undefined
       }
     }

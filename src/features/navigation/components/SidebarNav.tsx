@@ -33,6 +33,7 @@ export function SidebarNavSkeleton() {
           <div className="h-9 animate-pulse rounded-lg bg-surface-muted" />
           <div className="h-9 animate-pulse rounded-lg bg-surface-muted" />
           <div className="h-9 animate-pulse rounded-lg bg-surface-muted" />
+          <div className="h-9 animate-pulse rounded-lg bg-surface-muted" />
         </div>
       </div>
     </div>
@@ -61,6 +62,7 @@ export function SidebarNav({ teams = null }: SidebarNavProps) {
 
   const workspaceHrefs = {
     teams: "/teams",
+    projects: activeTeamId ? `/teams/${activeTeamId}/projects` : "/teams",
     members: activeTeamId ? `/teams/${activeTeamId}` : "/teams",
     settings: activeTeamId
       ? `/teams/${activeTeamId}/settings`
@@ -74,7 +76,19 @@ export function SidebarNav({ teams = null }: SidebarNavProps) {
       return pathname === "/teams";
     }
 
-    return Boolean(activeTeamId) && pathname === workspaceHrefs[key];
+    if (!activeTeamId) {
+      return false;
+    }
+
+    if (key === "projects") {
+      const projectsHref = workspaceHrefs.projects;
+
+      return (
+        pathname === projectsHref || pathname.startsWith(`${projectsHref}/`)
+      );
+    }
+
+    return pathname === workspaceHrefs[key];
   }
 
   function getWorkspaceCount(item: (typeof WORKSPACE_NAV_ITEMS)[number]) {

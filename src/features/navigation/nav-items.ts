@@ -39,7 +39,7 @@ export const MAIN_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export interface WorkspaceNavItem {
-  key: "teams" | "members" | "settings";
+  key: "teams" | "projects" | "members" | "settings";
   label: string;
   icon: LucideIcon;
   /** Static count. Both team counts come from real data instead. */
@@ -48,6 +48,7 @@ export interface WorkspaceNavItem {
 
 export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
   { key: "teams", label: "My Teams", icon: UsersRound },
+  { key: "projects", label: "Team projects", icon: Folder },
   {
     key: "members",
     label: "Current team members",

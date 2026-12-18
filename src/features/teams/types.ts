@@ -15,13 +15,9 @@ export type TeamDetail = TeamSummary & {
   description: string | null;
 };
 
-/**
- * Row shape for the My Teams grid. `projectCount` stays 0 until the projects
- * slice ships.
- */
+/** Row shape for the My Teams grid. */
 export interface TeamCardSummary extends TeamSummary {
   description: string | null;
-  /** TODO(projects): count projects for the team once that slice exists. */
   projectCount: number;
 }
 
