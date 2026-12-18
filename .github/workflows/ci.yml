@@ -7,7 +7,7 @@ on:
     branches: [main, develop]
 
 concurrency:
-  group: teamflow-ci
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -19,10 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     name: Lint
     steps:
-      - name: Cancel CI if lint would have no new files
-        if: github.event_name == 'pull_request' && github.event.repository.fork == true
-        uses: stefanzweifel/cancel-workflow-action@1b
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -42,10 +38,6 @@ jobs:
     runs-on: ubuntu-latest
     name: TypeCheck
     steps:
-      - name: Cancel CI if typecheck would have no new files
-        if: github.event_name == 'pull_request' && github.event.repository.fork == true
-        uses: stefanzweifel/cancel-workflow-action@1b
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -66,10 +58,6 @@ jobs:
     runs-on: ubuntu-latest
     name: Build
     steps:
-      - name: Cancel CI if build would have no new files
-        if: github.event_name == 'pull_request' && github.event.repository.fork == true
-        uses: stefanzweifel/cancel-workflow-action@1b
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -93,10 +81,6 @@ jobs:
     runs-on: ubuntu-latest
     name: Database Migrations
     steps:
-      - name: Cancel CI if database would have no new files
-        if: github.event_name == 'pull_request' && github.event.repository.fork == true
-        uses: stefanzweifel/cancel-workflow-action@1b
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
