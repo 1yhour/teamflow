@@ -1,38 +1,48 @@
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
-  group: teamflow-deploy
-  cancel-in-progress: true
-
-env:
-  NODE_VERSION: 20
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  migrate:
+    name: Migrate Supabase database
     runs-on: ubuntu-latest
-    name: Deploy to Vercel
+    timeout-minutes: 10
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     steps:
-      - name: Cancel CI if deploy would have no new files
-        if: github.event_name == 'pull_request' && github.event.repository.fork == true
-        uses: stefanzweifel/cancel-workflow-action@1b
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version-file: .nvmrc
-          cache: npm
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Install dependencies
-        run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
 
-      - name: Run Supabase db push
+      - name: Link project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
         env:
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: supabase db push --remote
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      - name: Preview pending migrations
+        run: supabase db push --linked --dry-run
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      - name: Apply migrations
+        run: supabase db push --linked
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
